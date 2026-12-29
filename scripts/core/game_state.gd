@@ -106,6 +106,7 @@ func reset() -> void:
 	Inventory.reset()
 	QuestSystem.reset()
 	RadioSystem.reset()
+	DialogueSystem.clear_queue()
 	DialogueSystem.stop()
 
 

@@ -103,7 +103,7 @@ func _ready() -> void:
 	_credits.add_child(UITheme.button("‹  Back", func() -> void: _show(_main)))
 	col.add_child(_credits)
 
-	var version := UITheme.label("build 0.1 — chapter 1", 12, UITheme.TEXT_DIM, UITheme.mono_font())
+	var version := UITheme.label("build 0.2 — full game", 12, UITheme.TEXT_DIM, UITheme.mono_font())
 	version.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
 	version.offset_left = -220
 	version.offset_top = -36

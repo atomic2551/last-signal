@@ -1,7 +1,7 @@
 extends Node
 ## Audio buses, ambient layers, radio static, sound effects and text-to-speech voices.
 
-const SFX_POOL_SIZE := 8
+const SFX_POOL_SIZE := 16
 
 var _streams: Dictionary = {}
 var _sfx_pool: Array[AudioStreamPlayer] = []
@@ -9,6 +9,8 @@ var _music: AudioStreamPlayer
 var _wind: AudioStreamPlayer
 var _waves: AudioStreamPlayer
 var _static: AudioStreamPlayer
+var _hum: AudioStreamPlayer
+var _target_hum := 0.0
 
 var _target_waves := 0.0
 var _target_wind := 0.0
@@ -28,6 +30,7 @@ func _ready() -> void:
 	_wind = _make_loop("wind", "Ambient")
 	_waves = _make_loop("waves", "Ambient")
 	_static = _make_loop("static", "Radio")
+	_hum = _make_loop("hum", "Ambient")
 	for i in SFX_POOL_SIZE:
 		var p := AudioStreamPlayer.new()
 		p.bus = "SFX"
@@ -78,10 +81,11 @@ func stream(sound: String) -> AudioStreamWAV:
 
 func _process(delta: float) -> void:
 	_silence_timer = maxf(0.0, _silence_timer - delta)
-	var silence := 0.08 if _silence_timer > 0.0 else 1.0
+	var silence := 0.35 if _silence_timer > 0.0 else 1.0
 	_fade(_waves, _target_waves * silence, delta)
 	_fade(_wind, _target_wind * silence, delta)
 	_fade(_music, _target_music * silence, delta * 0.3)
+	_fade(_hum, _target_hum * silence, delta)
 	var static_level := 0.0
 	if _radio_active:
 		static_level = 0.06 + (1.0 - _radio_clarity) * 0.75
@@ -108,6 +112,24 @@ func set_ambient(waves: float, wind: float) -> void:
 	_target_wind = clampf(wind, 0.0, 1.0)
 
 
+## Underground machinery hum.
+func set_hum(level: float) -> void:
+	_target_hum = clampf(level, 0.0, 1.0)
+
+
+## Looping positional sound attached to a world node (generators, the AI core).
+func attach_loop(parent: Node3D, sound: String, volume_db: float = 0.0, unit_size: float = 6.0) -> AudioStreamPlayer3D:
+	var p := AudioStreamPlayer3D.new()
+	p.stream = stream(sound)
+	p.bus = "SFX"
+	p.volume_db = volume_db
+	p.unit_size = unit_size
+	p.max_distance = 60.0
+	p.autoplay = true
+	parent.add_child(p)
+	return p
+
+
 func set_music(level: float) -> void:
 	_target_music = clampf(level, 0.0, 1.0)
 
@@ -131,6 +153,7 @@ func stop_all_ambient() -> void:
 	_target_waves = 0.0
 	_target_wind = 0.0
 	_target_music = 0.0
+	_target_hum = 0.0
 	_radio_active = false
 
 
@@ -138,13 +161,21 @@ func play_sfx(sound: String, volume_db: float = 0.0, pitch_variation: float = 0.
 	var s := stream(sound)
 	if s == null:
 		return
+	# Use a free player, or steal the one that has played longest.
+	var target: AudioStreamPlayer = _sfx_pool[0]
+	var best_pos := -1.0
 	for p in _sfx_pool:
 		if not p.playing:
-			p.stream = s
-			p.volume_db = volume_db
-			p.pitch_scale = 1.0 + randf_range(-pitch_variation, pitch_variation)
-			p.play()
-			return
+			target = p
+			break
+		var pos := p.get_playback_position()
+		if pos > best_pos:
+			best_pos = pos
+			target = p
+	target.stream = s
+	target.volume_db = volume_db
+	target.pitch_scale = 1.0 + randf_range(-pitch_variation, pitch_variation)
+	target.play()
 
 
 ## Positional one-shot, used for distant footsteps and world sounds.
@@ -165,33 +196,79 @@ func play_at(sound: String, position: Vector3, volume_db: float = 0.0) -> void:
 
 
 # --- Voice (offline OS text-to-speech) -----------------------------------------
+# Windows drops utterances queued behind another one, so lines are spoken one at a
+# time with `interrupt`, and the speaking state is tracked through utterance callbacks.
+
+var _voices_by_profile: Dictionary = {}
+var _utterance := 0
+var _speaking_id := -1
+
 
 func _voice_available() -> bool:
 	if DisplayServer.get_name() == "headless" or not SettingsManager.data.get("radio_tts", true):
 		return false
 	if not _tts_checked:
 		_tts_checked = true
-		var voices := DisplayServer.tts_get_voices_for_language("en")
-		if voices.size() > 0:
-			_tts_voice = voices[0]
-	return _tts_voice != ""
+		_pick_voices()
+	return not _voices_by_profile.is_empty()
+
+
+## Chooses an installed voice per profile by name preference (female voices for ECHO and Okafor).
+func _pick_voices() -> void:
+	var voices := DisplayServer.tts_get_voices()
+	var english: Array[Dictionary] = []
+	for v: Dictionary in voices:
+		if str(v.get("language", "")).begins_with("en"):
+			english.append(v)
+	if english.is_empty():
+		return
+	for profile: String in RadioDB.VOICES:
+		var prefs: Array = RadioDB.VOICES[profile]["prefer"]
+		var chosen: Dictionary = english[0]
+		var found := false
+		for pref: String in prefs:
+			for v in english:
+				if str(v["name"]).to_lower().contains(pref.to_lower()):
+					chosen = v
+					found = true
+					break
+			if found:
+				break
+		_voices_by_profile[profile] = str(chosen["id"])
+	DisplayServer.tts_set_utterance_callback(DisplayServer.TTS_UTTERANCE_STARTED, _on_utterance_started)
+	DisplayServer.tts_set_utterance_callback(DisplayServer.TTS_UTTERANCE_ENDED, _on_utterance_done)
+	DisplayServer.tts_set_utterance_callback(DisplayServer.TTS_UTTERANCE_CANCELED, _on_utterance_done)
+	_tts_voice = str(_voices_by_profile.values()[0])
+
+
+func _on_utterance_started(id: int) -> void:
+	_speaking_id = id
+
+
+func _on_utterance_done(id: int) -> void:
+	if id == _speaking_id or id == _utterance:
+		_speaking_id = -1
 
 
 func speak(text: String, voice_profile: String) -> void:
 	if not _voice_available():
 		return
 	var profile: Dictionary = RadioDB.VOICES.get(voice_profile, RadioDB.VOICES["scientist"])
+	var voice_id: String = _voices_by_profile.get(voice_profile, _tts_voice)
 	var vol := float(SettingsManager.data["voice_volume"]) * float(SettingsManager.data["master_volume"])
-	DisplayServer.tts_stop()
-	DisplayServer.tts_speak(text, _tts_voice, int(vol * 100.0), float(profile["pitch"]), float(profile["rate"]))
+	_utterance += 1
+	_speaking_id = _utterance
+	DisplayServer.tts_speak(text, voice_id, clampi(int(vol * 100.0), 0, 100),
+		float(profile["pitch"]), float(profile["rate"]), _utterance, true)
 
 
 func stop_voice() -> void:
 	if _tts_voice != "" and DisplayServer.get_name() != "headless":
+		_speaking_id = -1
 		DisplayServer.tts_stop()
 
 
 func is_voice_speaking() -> bool:
 	if _tts_voice == "" or DisplayServer.get_name() == "headless":
 		return false
-	return DisplayServer.tts_is_speaking()
+	return _speaking_id != -1 or DisplayServer.tts_is_speaking()

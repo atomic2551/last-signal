@@ -9,6 +9,9 @@ const READER := preload("res://scripts/ui/document_reader.gd")
 const MAP := preload("res://scripts/ui/map_panel.gd")
 const PAUSE := preload("res://scripts/ui/pause_menu.gd")
 const INTRO := preload("res://scripts/ui/intro_cinematic.gd")
+const KEYPAD := preload("res://scripts/ui/keypad_panel.gd")
+const POWER := preload("res://scripts/ui/power_panel.gd")
+const CONFIRM := preload("res://scripts/ui/confirm_panel.gd")
 
 # Untyped on purpose: these scripts have no class_name, members are accessed dynamically.
 var hud
@@ -18,7 +21,11 @@ var reader
 var map_panel
 var pause_menu
 var intro
+var keypad
+var power
+var confirm
 var _stack: Array[ModalPanel] = []
+var _fade_rect: ColorRect
 
 
 func _ready() -> void:
@@ -32,12 +39,22 @@ func _ready() -> void:
 	map_panel = MAP.new()
 	reader = READER.new()
 	pause_menu = PAUSE.new()
-	for p: ModalPanel in [inventory, map_panel, reader, pause_menu]:
+	keypad = KEYPAD.new()
+	power = POWER.new()
+	confirm = CONFIRM.new()
+	add_to_group("game_ui")
+	for p: ModalPanel in [inventory, map_panel, reader, keypad, power, confirm, pause_menu]:
 		add_child(p)
 		p.close_requested.connect(close_panel)
 	reader.open_requested.connect(open_panel)
+	_fade_rect = ColorRect.new()
+	_fade_rect.color = Color.BLACK
+	_fade_rect.modulate.a = 0.0
+	_fade_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_fade_rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	intro = INTRO.new()
 	add_child(intro)
+	add_child(_fade_rect)
 	intro.finished.connect(_on_intro_finished)
 
 
@@ -58,6 +75,27 @@ func _on_intro_finished() -> void:
 	get_tree().create_timer(2.0).timeout.connect(func() -> void:
 		hud.show_chapter_card(1)
 		hud.show_objective(QuestSystem.current_text()))
+
+
+func open_keypad(code: String, on_success: Callable) -> void:
+	keypad.setup(code, on_success)
+	open_panel(keypad)
+
+
+func open_power() -> void:
+	open_panel(power)
+
+
+func open_confirm(title: String, body: String, confirm_text: String, callback: Callable, enabled: bool = true) -> void:
+	confirm.setup(title, body, confirm_text, callback, enabled)
+	open_panel(confirm)
+
+
+## Fades the screen to `alpha` over `time` seconds. Await the returned signal.
+func fade(alpha: float, time: float) -> Signal:
+	var tw := create_tween()
+	tw.tween_property(_fade_rect, "modulate:a", alpha, time)
+	return tw.finished
 
 
 func show_loaded(objective: String) -> void:
@@ -106,10 +144,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("pause"):
 		get_viewport().set_input_as_handled()
 		if _stack.is_empty():
-			if RadioSystem.is_on:
-				RadioSystem.set_on(false)
-			else:
-				open_panel(pause_menu)
+			# Escape pauses; it no longer switches the radio off mid-transmission.
+			open_panel(pause_menu)
 		elif not _stack.back().handle_back():
 			close_panel(_stack.back())
 	elif event.is_action_pressed("inventory"):

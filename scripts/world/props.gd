@@ -54,6 +54,20 @@ static func box(parent: Node3D, size: Vector3, pos: Vector3, color: Color, rot_d
 	return add_mesh(parent, m, pos, rot_deg, mat(color), collide)
 
 
+## Walkable plank between two points (top surface runs from `a` to `b`).
+static func ramp(parent: Node3D, a: Vector3, b: Vector3, width: float, color: Color) -> Node3D:
+	var thickness := 0.2
+	var length := a.distance_to(b)
+	var mid := (a + b) * 0.5
+	var flat := Vector2(b.x - a.x, b.z - a.z)
+	var yaw := atan2(flat.x, flat.y)
+	var pitch := atan2(b.y - a.y, flat.length())
+	var body := box(parent, Vector3(width, thickness, length + 0.3), Vector3.ZERO, color)
+	body.global_position = mid - Vector3(0, thickness * 0.5, 0)
+	body.global_rotation = Vector3(-pitch, yaw, 0)
+	return body
+
+
 static func cylinder(parent: Node3D, radius: float, height: float, pos: Vector3, color: Color, rot_deg: Vector3 = Vector3.ZERO, collide: bool = true, sides: int = 8) -> Node3D:
 	var m := CylinderMesh.new()
 	m.top_radius = radius
@@ -126,8 +140,26 @@ static func _make_rock(seed_value: int) -> ArrayMesh:
 	return st.commit()
 
 
+static var _rock_mats: Dictionary = {}
+
+
+static func rock_mat(color: Color) -> StandardMaterial3D:
+	var key := color.to_html()
+	if not _rock_mats.has(key):
+		var m := StandardMaterial3D.new()
+		m.albedo_color = color
+		m.roughness = 1.0
+		m.uv1_triplanar = true
+		m.uv1_scale = Vector3(0.6, 0.6, 0.6)
+		m.albedo_texture = IslandTerrain.detail_albedo()
+		m.normal_enabled = true
+		m.normal_texture = IslandTerrain.detail_normal()
+		_rock_mats[key] = m
+	return _rock_mats[key]
+
+
 static func rock(parent: Node3D, pos: Vector3, size: float, variant: int, yaw: float, color: Color = Color(0.3, 0.3, 0.31)) -> Node3D:
-	var body := add_mesh(parent, rock_mesh(variant), pos, Vector3(0, yaw, 0), mat(color, 1.0), true)
+	var body := add_mesh(parent, rock_mesh(variant), pos, Vector3(0, yaw, 0), rock_mat(color), true)
 	body.scale = Vector3.ONE * size
 	return body
 
@@ -151,6 +183,44 @@ static func pine_mesh() -> ArrayMesh:
 	m.cull_mode = BaseMaterial3D.CULL_DISABLED
 	mesh.surface_set_material(0, m)
 	return mesh
+
+
+## Low fern clump: a ring of tilted blades.
+static func fern_mesh() -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_smooth_group(-1)
+	for i in 6:
+		var a := TAU * i / 6.0
+		var dir := Vector3(cos(a), 0, sin(a))
+		var side := Vector3(-dir.z, 0, dir.x) * 0.12
+		var tip := dir * 0.75 + Vector3(0, 0.45, 0)
+		st.set_color(Color(0.1, 0.17, 0.09))
+		st.add_vertex(-side)
+		st.add_vertex(side)
+		st.set_color(Color(0.16, 0.24, 0.12))
+		st.add_vertex(tip)
+	st.generate_normals()
+	return st.commit()
+
+
+## Tuft of three crossed grass blades.
+static func grass_mesh() -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_smooth_group(-1)
+	for i in 5:
+		var a := TAU * i / 5.0 + 0.3
+		var off := Vector3(cos(a), 0, sin(a)) * 0.08
+		var side := Vector3(-sin(a), 0, cos(a)) * 0.05
+		var tip := off * 3.0 + Vector3(0, 0.5 + 0.1 * (i % 2), 0)
+		st.set_color(Color(0.2, 0.22, 0.14))
+		st.add_vertex(off - side)
+		st.add_vertex(off + side)
+		st.set_color(Color(0.36, 0.36, 0.24))
+		st.add_vertex(tip)
+	st.generate_normals()
+	return st.commit()
 
 
 static func dead_tree_mesh() -> ArrayMesh:

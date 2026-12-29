@@ -380,6 +380,13 @@ func _build_beach_details() -> void:
 	cairn.prompt_text = "Examine stone cairn"
 	cairn.examine_text = "A stone cairn. Twelve flat stones, each scratched with a name. The last one is blank."
 	cairn.set_flag = "examined_cairn"
+	# Okafor's 96.2 relay reveals her access card is hidden behind the blank stone.
+	cairn.on_interact = func(p: Node) -> void:
+		if GameState.has_flag("heard_relay") and not Inventory.has_item("card_bunker") and not GameState.has_flag("in_bunker"):
+			Inventory.add_item("card_bunker")
+			AudioManager.play_sfx("pickup", -4.0)
+			p.show_message("Behind the blank stone: a plastic access card. 'M. OKAFOR — LEVEL 1'.")
+			QuestSystem.set_objective("enter_bunker")
 	add_child(cairn)
 	cairn.position = ground(-18.0, 134.0)
 	cairn.add_box_shape(Vector3(1.0, 1.2, 1.0), Vector3(0, 0.6, 0))

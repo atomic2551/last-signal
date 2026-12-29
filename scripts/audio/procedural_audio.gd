@@ -2,7 +2,7 @@ class_name ProceduralAudio
 ## Generates every sound in the game from code, so no audio assets are required.
 ## Results are cached in user:// to keep later startups fast.
 
-const CACHE_DIR := "user://audio_cache_v1"
+const CACHE_DIR := "user://audio_cache_v2"
 const AMBIENT_RATE := 11025
 const SFX_RATE := 22050
 
@@ -36,6 +36,12 @@ static func _generate(sound: String) -> AudioStreamWAV:
 		"paper": return _paper()
 		"thud": return _thuds()
 		"engine_fail": return _engine_fail()
+		"hum": return _hum_loop()
+		"generator": return _generator_loop()
+		"core": return _core_loop()
+		"spark": return _spark()
+		"door": return _door()
+		"breaker": return _two_tone(180.0, 120.0, 0.08, 0.6)
 	push_warning("Unknown procedural sound: %s" % sound)
 	return null
 
@@ -119,7 +125,7 @@ static func _waves_loop() -> AudioStreamWAV:
 		# Two swells per loop with one bigger crash.
 		var swell := pow(0.5 + 0.5 * sin(TAU * t / 6.0 - PI / 2.0), 2.0)
 		swell *= 0.7 + 0.3 * (0.5 + 0.5 * sin(TAU * t / 12.0))
-		s[i] = brown * (0.35 + 0.65 * swell) + lp * 0.35 * pow(swell, 3.0)
+		s[i] = brown * (0.6 + 0.4 * swell) + lp * 0.3 * pow(swell, 3.0)
 	return _to_wav(_normalize(_make_seamless(s, n), 0.85), rate, true)
 
 
@@ -139,7 +145,7 @@ static func _wind_loop() -> AudioStreamWAV:
 		var k := 0.015 + 0.06 * gust
 		a += (rng.randf_range(-1.0, 1.0) - a) * k
 		b += (a - b) * k
-		s[i] = b * (0.4 + 0.6 * gust)
+		s[i] = b * (0.6 + 0.4 * gust)
 	return _to_wav(_normalize(_make_seamless(s, n), 0.8), rate, true)
 
 
@@ -276,3 +282,84 @@ static func _engine_fail() -> AudioStreamWAV:
 		lp += (rng.randf_range(-1.0, 1.0) - lp) * 0.1
 		s[i] = (pulse * 0.7 + lp * 0.5) * (1.0 - t / 2.5)
 	return _to_wav(_normalize(s, 0.6), rate, false)
+
+
+# --- Machinery -------------------------------------------------------------------
+
+static func _hum_loop() -> AudioStreamWAV:
+	# 50 Hz mains hum with harmonics; 4 s loop, integer cycles so it is seamless.
+	var rate := AMBIENT_RATE
+	var n := rate * 4
+	var s := PackedFloat32Array()
+	s.resize(n)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 50
+	var lp := 0.0
+	for i in n:
+		var t := float(i) / rate
+		lp += (rng.randf_range(-1.0, 1.0) - lp) * 0.05
+		s[i] = sin(TAU * 50.0 * t) * 0.5 + sin(TAU * 100.0 * t) * 0.3 + sin(TAU * 150.0 * t) * 0.12 \
+			+ lp * 0.25 * (0.7 + 0.3 * sin(TAU * 0.25 * t))
+	return _to_wav(_normalize(s, 0.5), rate, true)
+
+
+static func _generator_loop() -> AudioStreamWAV:
+	var rate := AMBIENT_RATE
+	var n := rate * 2
+	var s := PackedFloat32Array()
+	s.resize(n)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 60
+	var lp := 0.0
+	for i in n:
+		var t := float(i) / rate
+		var pulse := pow(0.5 + 0.5 * sin(TAU * 25.0 * t), 4.0)
+		lp += (rng.randf_range(-1.0, 1.0) - lp) * 0.12
+		s[i] = pulse * 0.6 + lp * 0.4 + sin(TAU * 50.0 * t) * 0.15
+	return _to_wav(_normalize(s, 0.7), rate, true)
+
+
+static func _core_loop() -> AudioStreamWAV:
+	# Deep, slow pulse with a high shimmer: the AI core breathing.
+	var rate := AMBIENT_RATE
+	var n := rate * 8
+	var s := PackedFloat32Array()
+	s.resize(n)
+	for i in n:
+		var t := float(i) / rate
+		var breath := 0.5 + 0.5 * sin(TAU * 0.25 * t)
+		s[i] = sin(TAU * 41.25 * t) * 0.6 * breath + sin(TAU * 82.5 * t) * 0.2 \
+			+ sin(TAU * 1320.0 * t) * 0.03 * (1.0 - breath)
+	return _to_wav(_normalize(s, 0.7), rate, true)
+
+
+static func _spark() -> AudioStreamWAV:
+	var rate := SFX_RATE
+	var n := int(rate * 0.5)
+	var s := PackedFloat32Array()
+	s.resize(n)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 77
+	for i in n:
+		var t := float(i) / rate
+		var crackle := 1.0 if rng.randf() < 0.08 * exp(-t * 6.0) else 0.0
+		s[i] = (rng.randf_range(-1.0, 1.0) * 0.5 + crackle * rng.randf_range(-1.0, 1.0)) * exp(-t * 8.0)
+	return _to_wav(_normalize(s, 0.7), rate, false)
+
+
+static func _door() -> AudioStreamWAV:
+	# Heavy blast door: grinding rumble then a clunk.
+	var rate := SFX_RATE
+	var n := int(rate * 2.2)
+	var s := PackedFloat32Array()
+	s.resize(n)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 88
+	var lp := 0.0
+	for i in n:
+		var t := float(i) / rate
+		lp += (rng.randf_range(-1.0, 1.0) - lp) * 0.03
+		var grind := lp * 4.0 * (smoothstep(0.0, 0.2, t) - smoothstep(1.6, 1.8, t))
+		var clunk := sin(TAU * 60.0 * t) * exp(-(t - 1.8) * 12.0) if t > 1.8 else 0.0
+		s[i] = grind * (0.8 + 0.2 * sin(TAU * 9.0 * t)) + clunk
+	return _to_wav(_normalize(s, 0.8), rate, false)

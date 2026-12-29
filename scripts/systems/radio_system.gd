@@ -20,6 +20,8 @@ var _locked_station: String = ""
 var _drop_timer: float = 0.0
 var _talking_station: String = ""
 var _pending_call: String = ""
+## Quiet time after a transmission before repeatable filler may play.
+var _quiet := 0.0
 var clarity: float = 0.0
 var strength: float = 0.0
 
@@ -77,6 +79,7 @@ func set_frequency(f: float) -> void:
 
 
 func _process(delta: float) -> void:
+	_quiet = maxf(0.0, _quiet - delta)
 	for k: String in _cooldowns.keys():
 		_cooldowns[k] = float(_cooldowns[k]) - delta
 	if not is_on:
@@ -145,6 +148,8 @@ func next_message(station_key: String) -> String:
 			continue
 		if float(_cooldowns.get(id, 0.0)) > 0.0:
 			continue
+		if n.get("repeat", false) and _quiet > 0.0:
+			continue
 		if GameState.check_conditions(n.get("requires", []), n.get("excludes", [])):
 			return id
 	return ""
@@ -154,6 +159,7 @@ func _on_dialogue_finished(id: String) -> void:
 	if _talking_station == "":
 		return
 	_talking_station = ""
+	_quiet = 30.0
 	if id not in played:
 		played.append(id)
 	var n := RadioDB.node(id)

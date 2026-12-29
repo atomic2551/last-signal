@@ -6,7 +6,7 @@ Birinchi shaxs psixologik sirli survival o'yini. Godot 4 + GDScript. Barcha 3D m
 teksturalar va tovushlar kod orqali protsedural yaratiladi: tashqi asset, pullik API va
 internet kerak emas.
 
-**Holat:** 1-faza (loyiha + o'yinchi) va 1-bob "Arrival" to'liq o'ynaladi. Keyingi boblar fazalar bo'yicha qo'shiladi.
+**Holat:** 6 ta bob, 5 ta jumboq, 3 ta yakun va post-credit teaser to'liq o'ynaladi (~30 daqiqa).
 
 ## Talablar
 
@@ -77,8 +77,13 @@ tests/               Headless o'yin testi va skrinshot runner
 .\tools\Godot_v4.8-stable_win64_console.exe --headless --path . res://tests/test_runner.tscn
 ```
 
-1-bobni boshidan oxirigacha avtomatik o'ynaydi (32 tekshiruv: harakat, qayiq, fonar,
-batareya, radio, 88.4/96.2 uzatishlar, AI reaksiyalari, bob yakuni, save/load).
+1-bobni batafsil tekshiradi (32 tekshiruv). Butun o'yin (6 bob, barcha jumboqlar, uchala yakun):
+
+```powershell
+.\tools\Godot_v4.8-stable_win64_console.exe --headless --path . res://tests/full_game_runner.tscn
+```
+
+FPS benchmark va real vaqtdagi ovoz tekshiruvi: `tests/benchmark_runner.tscn`, `tests/audio_runner.tscn`.
 Vizual tekshiruv uchun (oyna ochiladi, `build/screens/` ga PNG saqlaydi):
 
 ```powershell
@@ -99,15 +104,30 @@ Yoki terminaldan (shablonlar o'rnatilgandan keyin):
 .\tools\Godot_v4.8-stable_win64_console.exe --headless --path . --export-release "Windows Desktop" build/windows/LastSignal.exe
 ```
 
+## O'yin tuzilmasi
+
+| Bob | Joy | Asosiy voqea |
+|---|---|---|
+| 1. Arrival | Plyaj, qayiq, iskala, KS-02 | Fonar, radio, 88.4 MHz dagi birinchi ovoz |
+| 2. The Forest | So'rovchilar lageri, texnik kulbasi | Kalit, birinchi saqlagich, jurnal |
+| 3. Power Restoration | Kulba, ob-havo ustuni, generator | 3 ta saqlagich + YASHIL→QIZIL→KO'K tartibi (1-jumboq) |
+| 4. The Hidden Frequency | Radio minorasi | 88.4 + 7.8 = 96.2 MHz yashirin ogohlantirish (3-jumboq) |
+| 5. The Underground Facility | Bunker, laboratoriya | Kod 1703 (2-jumboq), 9 birlik quvvat taqsimoti (4-jumboq) |
+| 6. The Last Signal | AI yadrosi | Yakuniy qaror (5-jumboq) |
+
+**Yakunlar:** SHUTDOWN → *The Escape*, UPLINK → *The Transmission*, LETHE REVERSAL → *The Truth*
+(faqat 7 ta yashirin hujjatning hammasi topilsa ochiladi). Har bir yakunning o'z kinematik sahnasi,
+titrlar va yakunga qarab o'zgaradigan *LAST SIGNAL II* teaseri bor.
+
 ## Ishlab chiqish rejasi
 
 | Faza | Mazmun | Holat |
 |---|---|---|
-| 1 | Loyiha, o'yinchi, 1-bob (plyaj, qayiq, fonar, radio, birinchi uzatish) | ✅ |
-| 2 | O'rmon, texnik kulbasi, interaction kengaytmasi | ⏳ |
-| 3 | Radio chastota jumbog'i, 91.7 / 103.5 / 108.0 stansiyalar | ⏳ |
-| 4 | Generator (3 ta saqlagich), xavfsizlik eshigi kodi, quvvat taqsimoti | ⏳ |
-| 5 | Bunker va laboratoriya, AI loyihasi hujjatlari | ⏳ |
-| 6 | Uchta yakun + post-credit sequel teaser | ⏳ |
-| 7 | Ovoz dizayni va vizual sayqal | ⏳ |
-| 8 | Optimizatsiya, test, Windows build | ⏳ |
+| 1 | Loyiha, o'yinchi, 1-bob | ✅ |
+| 2 | O'rmon, texnik kulbasi, so'qmoqlar | ✅ |
+| 3 | Radio stansiyalari 91.7 / 96.2 relay / 103.5 / 108.0 | ✅ |
+| 4 | Generator, kod eshigi, quvvat taqsimoti jumboqlari | ✅ |
+| 5 | Bunker, laboratoriya, AI yadrosi | ✅ |
+| 6 | Uchta yakun + post-credit teaser | ✅ |
+| 7 | Ovoz (ayol TTS ovozi, mashina shovqinlari), post-process, shamol, tuman | ✅ |
+| 8 | Chunk/culling optimizatsiyasi, to'liq o'yin testi | ✅ |

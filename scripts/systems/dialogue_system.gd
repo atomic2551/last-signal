@@ -7,8 +7,8 @@ signal choices_cleared
 signal dialogue_finished(entry_id: String)
 signal dialogue_interrupted(entry_id: String)
 
-## Extra wait allowed for text-to-speech to finish a line.
-const TTS_GRACE := 8.0
+## Longest wait allowed for text-to-speech to finish a line.
+const TTS_GRACE := 15.0
 
 var entry_id: String = ""
 var node_id: String = ""
@@ -19,6 +19,8 @@ var _timer: float = 0.0
 var _grace: float = 0.0
 var _waiting_choice: bool = false
 var _choices: Array = []
+## Speaker lines waiting for the current conversation to end: [[id, voice], ...].
+var _queue: Array = []
 
 
 func is_active() -> bool:
@@ -35,6 +37,18 @@ func start(id: String, voice_profile: String = "ai") -> void:
 	entry_id = id
 	voice = voice_profile
 	_enter_node(id)
+
+
+## Starts now if idle, otherwise after the current conversation (facility speakers).
+func play_when_free(id: String, voice_profile: String = "ai") -> void:
+	if not is_active():
+		start(id, voice_profile)
+	else:
+		_queue.append([id, voice_profile])
+
+
+func clear_queue() -> void:
+	_queue.clear()
 
 
 func stop() -> void:
@@ -79,10 +93,12 @@ func _next_line() -> void:
 		var line: Array = lines[_line_index]
 		var speaker: String = str(line[0])
 		var text: String = str(line[1])
-		_timer = 1.6 + text.length() * 0.06
 		_grace = TTS_GRACE
 		AudioManager.speak(text, voice)
-		line_shown.emit(speaker, text, _timer)
+		# With a voice, the line ends when speech ends (plus a breath); otherwise reading time.
+		var reading := 1.6 + text.length() * 0.06
+		_timer = 0.9 if AudioManager.is_voice_speaking() else reading
+		line_shown.emit(speaker, text, reading)
 		return
 	_end_of_node()
 
@@ -118,6 +134,9 @@ func _finish() -> void:
 	var old := entry_id
 	_clear()
 	dialogue_finished.emit(old)
+	if not _queue.is_empty() and not is_active():
+		var next: Array = _queue.pop_front()
+		start(str(next[0]), str(next[1]))
 
 
 func _clear() -> void:

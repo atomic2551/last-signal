@@ -76,49 +76,119 @@ func surface_color(x: float, z: float, h: float, slope: float) -> Color:
 	# Dirt path from the beach into the forest.
 	var path := exp(-x * x / 10.0) * smoothstep(60.0, 110.0, z) * (1.0 - smoothstep(140.0, 150.0, z))
 	c = c.lerp(Color(0.24, 0.2, 0.15), path * 0.8)
+	if h > 1.5:
+		var trail := 1.0 - smoothstep(1.2, 3.2, ForestTrails.distance_to_trail(x, z))
+		c = c.lerp(Color(0.22, 0.19, 0.15), trail * 0.75)
 	return c.lerp(rock, smoothstep(0.55, 0.85, slope))
 
 
+## Terrain is split into square chunks so the renderer can frustum- and distance-cull them.
+const CHUNK_CELLS := 20
+
+
 func _build_mesh() -> void:
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	st.set_smooth_group(-1)
 	var n := int(HALF_SIZE * 2 / MESH_STEP)
 	var heights := PackedFloat32Array()
 	heights.resize((n + 1) * (n + 1))
 	for iz in n + 1:
 		for ix in n + 1:
-			var x := -HALF_SIZE + ix * MESH_STEP
-			var z := -HALF_SIZE + iz * MESH_STEP
-			heights[iz * (n + 1) + ix] = height_at(x, z)
-	for iz in n:
-		for ix in n:
-			var x0 := -HALF_SIZE + ix * MESH_STEP
-			var z0 := -HALF_SIZE + iz * MESH_STEP
-			var x1 := x0 + MESH_STEP
-			var z1 := z0 + MESH_STEP
+			heights[iz * (n + 1) + ix] = height_at(-HALF_SIZE + ix * MESH_STEP, -HALF_SIZE + iz * MESH_STEP)
+	var mat := terrain_material()
+	var root := Node3D.new()
+	root.name = "TerrainChunks"
+	add_child(root)
+	var cz := 0
+	while cz < n:
+		var cx := 0
+		while cx < n:
+			var mesh := _build_chunk(heights, n, cx, cz, mat)
+			if mesh:
+				var mi := MeshInstance3D.new()
+				mi.mesh = mesh
+				mi.visibility_range_end = 320.0
+				root.add_child(mi)
+			cx += CHUNK_CELLS
+		cz += CHUNK_CELLS
+
+
+func _build_chunk(heights: PackedFloat32Array, n: int, cx: int, cz: int, mat: Material) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_smooth_group(-1)
+	var any := false
+	for iz in range(cz, mini(cz + CHUNK_CELLS, n)):
+		for ix in range(cx, mini(cx + CHUNK_CELLS, n)):
 			var h00 := heights[iz * (n + 1) + ix]
 			var h10 := heights[iz * (n + 1) + ix + 1]
 			var h01 := heights[(iz + 1) * (n + 1) + ix]
 			var h11 := heights[(iz + 1) * (n + 1) + ix + 1]
 			if maxf(maxf(h00, h10), maxf(h01, h11)) < -8.5:
 				continue
+			any = true
+			var x0 := -HALF_SIZE + ix * MESH_STEP
+			var z0 := -HALF_SIZE + iz * MESH_STEP
 			var a := Vector3(x0, h00, z0)
-			var b := Vector3(x1, h10, z0)
-			var c := Vector3(x0, h01, z1)
-			var d := Vector3(x1, h11, z1)
+			var b := Vector3(x0 + MESH_STEP, h10, z0)
+			var c := Vector3(x0, h01, z0 + MESH_STEP)
+			var d := Vector3(x0 + MESH_STEP, h11, z0 + MESH_STEP)
 			_tri(st, a, b, c)
 			_tri(st, b, d, c)
+	if not any:
+		return null
 	st.generate_normals()
 	var mesh := st.commit()
+	mesh.surface_set_material(0, mat)
+	return mesh
+
+
+## Vertex-colored, flat-shaded material with triplanar noise for grain and surface relief.
+static func terrain_material() -> StandardMaterial3D:
 	var mat := StandardMaterial3D.new()
 	mat.vertex_color_use_as_albedo = true
 	mat.roughness = 0.95
-	mesh.surface_set_material(0, mat)
-	var mi := MeshInstance3D.new()
-	mi.name = "TerrainMesh"
-	mi.mesh = mesh
-	add_child(mi)
+	mat.uv1_triplanar = true
+	mat.uv1_scale = Vector3(0.35, 0.35, 0.35)
+	mat.albedo_texture = detail_albedo()
+	mat.normal_enabled = true
+	mat.normal_scale = 0.3
+	mat.normal_texture = detail_normal()
+	return mat
+
+
+static var _detail_albedo: NoiseTexture2D
+static var _detail_normal: NoiseTexture2D
+
+
+static func detail_albedo() -> NoiseTexture2D:
+	if _detail_albedo == null:
+		var noise := FastNoiseLite.new()
+		noise.frequency = 0.05
+		noise.fractal_octaves = 4
+		var ramp := Gradient.new()
+		ramp.set_color(0, Color(0.86, 0.86, 0.86))
+		ramp.set_color(1, Color(1.0, 1.0, 1.0))
+		_detail_albedo = NoiseTexture2D.new()
+		_detail_albedo.width = 256
+		_detail_albedo.height = 256
+		_detail_albedo.seamless = true
+		_detail_albedo.noise = noise
+		_detail_albedo.color_ramp = ramp
+	return _detail_albedo
+
+
+static func detail_normal() -> NoiseTexture2D:
+	if _detail_normal == null:
+		var noise := FastNoiseLite.new()
+		noise.frequency = 0.08
+		noise.fractal_octaves = 3
+		_detail_normal = NoiseTexture2D.new()
+		_detail_normal.width = 256
+		_detail_normal.height = 256
+		_detail_normal.seamless = true
+		_detail_normal.as_normal_map = true
+		_detail_normal.bump_strength = 3.0
+		_detail_normal.noise = noise
+	return _detail_normal
 
 
 func _tri(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3) -> void:

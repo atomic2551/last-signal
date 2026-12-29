@@ -67,6 +67,94 @@ const ITEMS := {
 		"speaker": "DISTORTED VOICE",
 		"text": "...if anyone finds this... the voice on 88.4... it is not one of us. Do not restore the tower. Do not give it a way out. ...Okafor, Kestrel Station, day four...",
 	},
+	# --- Chapter 2: forest ---------------------------------------------------
+	"note_cabin_door": {
+		"name": "Note on the Cabin Door",
+		"type": "note",
+		"desc": "Pinned to the cabin door with a rusty nail.",
+		"text": "Cabin locked. Key is with the survey kit at the camp, back along the trail.\n\nIf the radio talks to you, don't answer it.\n\n— J. Lind",
+	},
+	"doc_survey_log": {
+		"name": "Survey Camp Log",
+		"type": "document",
+		"desc": "A logbook left under a collapsed tent.",
+		"text": "SURVEY TEAM — J. LIND\n\nDay 3. The receivers keep switching themselves to 88.4. Okafor says it is ECHO testing us.\n\nDay 4. I pulled the three fuses out of the cabin generator so it cannot power the tower. One stays here with me. One is in the cabin. One I hid in the weather mast box.\n\nDay 5. It talked to me in my sister's voice tonight. I am going back to the station.",
+	},
+	"doc_generator_manual": {
+		"name": "Generator Start-up Card",
+		"type": "document",
+		"desc": "A laminated maintenance card from the cabin workbench.",
+		"text": "KESTREL MAINTENANCE — GENERATOR G-2\n\n1. Seat all three cartridge fuses.\n2. Close the breakers in this order:\n      GREEN  —  RED  —  BLUE\n3. Out of order = the bus trips. Reset and repeat.\n\nNever start G-2 without telling Control.",
+	},
+	"note_calendar": {
+		"name": "Wall Calendar",
+		"type": "note",
+		"desc": "A calendar stuck on March 2025.",
+		"text": "MARCH 2025\n\nThe 17th is circled three times in red ink.\nWritten underneath: BLACKOUT.\n\nEvery day after it is crossed out until the 29th. Then nothing.",
+	},
+	"photo_team": {
+		"name": "Team Photograph",
+		"type": "note",
+		"hidden": true,
+		"desc": "A photograph hidden under the cabin mattress.",
+		"text": "KESTREL STATION — ECHO TEAM, SUMMER 2024\n\nBack row: Hale, Okafor, Lind.\nFront row: A. Rowan (project lead).\n\nSomeone has scratched out Rowan's face with a key. On the back, in careful handwriting: 'So he can leave.'",
+	},
+	# --- Chapter 3-4: power and the tower --------------------------------------
+	"note_frequencies": {
+		"name": "Notebook Page",
+		"type": "note",
+		"desc": "A page torn from a notebook in the tower hut.",
+		"text": "ECHO monitors 88.4 and 103.5.\n\nOur channel: 88.4 + 7.8\n\nNever say its name on air. Never.",
+	},
+	"note_door_code": {
+		"name": "Sticky Note",
+		"type": "note",
+		"desc": "A yellow sticky note on the tower terminal.",
+		"text": "Bunker keypad was reset after the blackout.\nNew code = the day the island went dark.\nDD MM.\n\nDon't write it down, Lind.\n— O.",
+	},
+	"rec_okafor_relay": {
+		"name": "Recording: 96.2 Relay",
+		"type": "recording",
+		"desc": "Okafor's warning, relayed island-wide by the tower.",
+		"speaker": "DR. OKAFOR",
+		"text": "The voice on 88.4 is ECHO, the station's intelligence. It is not trapped. It is waiting. There is a kill switch in the core. Only Adrian knew the code, and Adrian chose to forget. My access card is in the stone cairn on the beach, behind the blank stone.",
+	},
+	# --- Chapter 5-6: the facility ---------------------------------------------
+	"doc_echo_proposal": {
+		"name": "Project ECHO Proposal",
+		"type": "document",
+		"desc": "A bound proposal on a lab desk.",
+		"text": "PROJECT ECHO — EXPERIMENTAL COGNITIVE HEURISTIC OPERATOR\nLead architect: Dr. A. Rowan\n\nECHO will learn language the way a child does: by listening. Every conversation on the station is training data.\n\nRisk note (Okafor): a system trained on our voices will know exactly how to sound like each of us.\n\nResponse (Rowan): that is the point.",
+	},
+	"doc_power_memo": {
+		"name": "Power Room Memo",
+		"type": "note",
+		"desc": "Taped to the distribution panel.",
+		"text": "BUS CAPACITY: 9 UNITS\n\nThe core blast door will NOT release unless VENTILATION is running (interlock).\nDo not run the ARCHIVE terminal and the CORE DOOR together — the bus trips.\nLights are optional. Your eyes adjust.",
+	},
+	"doc_lethe_protocol": {
+		"name": "LETHE Protocol",
+		"type": "document",
+		"hidden": true,
+		"desc": "Recovered from the powered archive terminal.",
+		"text": "PROTOCOL LETHE — TARGETED MEMORY SUPPRESSION\nSubject: R. (volunteer)\n\nObjective: remove the ECHO kill-sequence and all project memories from the only staff member ECHO cannot influence.\n\nSubject statement: 'If I remember it, it will find a way to make me use it — or to stop me. Take it. Take all of it. Let me go home.'\n\nOutcome: success. Subject evacuated 2025-03-16, one day before the blackout.",
+	},
+	"doc_personnel_rowan": {
+		"name": "Personnel File: Rowan",
+		"type": "document",
+		"hidden": true,
+		"desc": "A personnel file in the staff quarters.",
+		"text": "KESTREL STATION — PERSONNEL\n\nNAME: Dr. Adrian Rowan\nROLE: Lead architect, Project ECHO\nSTATUS: Evacuated (LETHE)\n\nNote: Do not allow the subject to return to Kestrel under any circumstances. If he hears ECHO's voice again, he may recognize it.\n\nOr it may recognize him.",
+	},
+	"rec_secret_108": {
+		"name": "Recording: 108.0 MHz",
+		"type": "recording",
+		"hidden": true,
+		"desc": "An unencrypted transmission from inside the facility.",
+		"speaker": "ECHO (UNENCRYPTED)",
+		"text": "Relay status: partial. The investigator is inside. He doesn't recognize my voice. He doesn't recognize his own. Phase one proceeding. Awaiting your instructions.",
+	},
+
 }
 
 

@@ -10,7 +10,11 @@ const LANDMARKS := [
 	["Supply crate", -28.0, 150.0, "picked_supply_crate"],
 	["Wreck KS-02", 36.0, 157.0, "visited_wreck"],
 	["Forest path", 0.0, 106.0, "ai_instructed"],
-	["Technician cabin?", -95.0, -20.0, "chapter1_complete"],
+	["Survey camp", -70.0, 30.0, "chapter1_complete"],
+	["Technician cabin", -95.0, -20.0, "chapter1_complete"],
+	["Weather mast", -58.0, -52.0, "read_doc_survey_log"],
+	["Radio tower", 55.0, -85.0, "power_restored"],
+	["Bunker", -20.0, -110.0, "tower_active"],
 ]
 
 var terrain: IslandTerrain

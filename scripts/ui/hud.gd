@@ -283,7 +283,9 @@ func _on_battery(value: float) -> void:
 
 
 func _process(delta: float) -> void:
-	_subtitle_timer -= delta
+	# Keep the current line on screen while its voice is still speaking.
+	if not (DialogueSystem.is_active() and not DialogueSystem.is_waiting_choice() and AudioManager.is_voice_speaking()):
+		_subtitle_timer -= delta
 	if _subtitle_timer <= 0.0 and _subtitle_box.modulate.a > 0.0:
 		_subtitle_box.modulate.a = maxf(0.0, _subtitle_box.modulate.a - delta * 2.0)
 	_call_timer -= delta

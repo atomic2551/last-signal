@@ -1,5 +1,5 @@
 extends Node
-## Renders a few views of Chapter 1 to build/screens/*.png for visual review. Run (not headless):
+## Renders views of every chapter to build/screens/*.png for visual review. Run (not headless):
 ##   godot --path . res://tests/screenshot_runner.tscn
 
 const OUT := "res://build/screens"
@@ -28,9 +28,14 @@ func shot(name: String) -> void:
 	print("saved ", name)
 
 
-func place(player: Node3D, world: Node, x: float, z: float, look: Vector3) -> void:
+func place(player: Node3D, world: Node, x: float, z: float, look: Vector3, lift: float = 0.1) -> void:
 	var h: float = world.terrain.height_at(x, z)
-	player.global_position = Vector3(x, h + 0.1, z)
+	player.global_position = Vector3(x, h + lift, z)
+	player.look_at_point(look)
+
+
+func place_abs(player: Node3D, pos: Vector3, look: Vector3) -> void:
+	player.global_position = pos
 	player.look_at_point(look)
 
 
@@ -43,37 +48,53 @@ func _run() -> void:
 	await frames(10)
 	var world := get_tree().current_scene
 	var player := get_tree().get_first_node_in_group("player") as CharacterBody3D
-	await frames(60)
-	await shot("01_intro")
 	world.ui.intro._finish()
 	await frames(200)
-	await shot("02_spawn_dark")
 	Inventory.add_item("flashlight")
 	player.set_flashlight(true)
-	await frames(30)
-	await shot("03_boat_flashlight")
-	place(player, world, -24.0, 146.0, Chapter1Beach.CRATE_POS + Vector3(0, 0.6, 0))
-	await frames(30)
-	await shot("04_supply_crate")
-	place(player, world, -6.0, 152.0, Vector3(-14.0, 1.5, 184.0))
-	await frames(30)
-	await shot("05_dock_beacon")
-	place(player, world, 28.0, 150.0, Chapter1Beach.WRECK_POS + Vector3(0, 1.0, 0))
-	await frames(30)
-	await shot("06_wreck")
+	await frames(20)
+	await shot("01_boat_flashlight")
 	place(player, world, 0.0, 132.0, Vector3(0.0, 4.0, 100.0))
-	Inventory.add_item("radio")
-	RadioSystem.set_on(true)
-	RadioSystem.set_frequency(88.4)
 	await frames(30)
-	await shot("07_path_radio")
-	RadioSystem.set_on(false)
-	world.ui.open_panel(world.ui.inventory)
+	await shot("02_path_forest")
+	place(player, world, -66.0, 34.0, Chapter2Forest.CAMP + Vector3(0, 1, 0))
+	await frames(30)
+	await shot("03_survey_camp")
+	GameState.set_flag("power_restored")
+	GameState.set_flag("cabin_unlocked")
+	await frames(200)
+	place(player, world, -95.0, -10.0, Vector3(-95, 2, -20))
+	await frames(30)
+	await shot("04_cabin_powered")
+	place(player, world, -82.0, -27.0, Chapter3Power.SHED + Vector3(0, 1.4, 0))
+	await frames(20)
+	await shot("05_generator_shed")
+	GameState.set_flag("tower_active")
+	player.set_flashlight(false)
+	place(player, world, 35.0, -62.0, Chapter3Power.TOWER + Vector3(0, 25, 0))
+	await frames(40)
+	await shot("06_radio_tower")
+	place(player, world, -20.0, -100.0, Chapter5Bunker.ENTRANCE + Vector3(0, 1.5, 0))
+	await frames(30)
+	await shot("07_bunker_entrance")
+	world.set_zone("bunker")
+	player.set_flashlight(true)
+	place_abs(player, Chapter5Bunker.ORIGIN + Vector3(0, 0.1, 1.0), Chapter5Bunker.ORIGIN + Vector3(0, 1.4, -30))
+	await frames(40)
+	await shot("08_bunker_corridor")
+	place_abs(player, Chapter5Bunker.ORIGIN + Vector3(-4.0, 0.1, -9.0), Chapter5Bunker.ORIGIN + Vector3(-12, 1.0, -12))
+	await frames(20)
+	await shot("09_lab")
+	GameState.set_flag("core_door_open")
+	place_abs(player, Chapter5Bunker.ORIGIN + Vector3(-1.0, 0.1, -42.0), Chapter5Bunker.ORIGIN + Vector3(0, 3.0, -53))
+	await frames(40)
+	await shot("10_core")
+	world.ui.open_power()
 	await frames(10)
-	await shot("08_inventory")
+	await shot("11_power_panel")
 	world.ui.close_all()
-	world.ui.open_panel(world.ui.map_panel)
-	await frames(10)
-	await shot("09_map")
-	world.ui.close_all()
+	for id in ["escape", "transmission", "truth"]:
+		EndingManager.play(id)
+		await frames(500)
+		await shot("12_ending_" + id)
 	get_tree().quit()

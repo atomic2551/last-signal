@@ -30,6 +30,7 @@ AudioManager="*res://scripts/audio/audio_manager.gd"
 DialogueSystem="*res://scripts/systems/dialogue_system.gd"
 RadioSystem="*res://scripts/systems/radio_system.gd"
 SaveManager="*res://scripts/core/save_manager.gd"
+EndingManager="*res://scripts/core/ending_manager.gd"
 
 [display]
 
