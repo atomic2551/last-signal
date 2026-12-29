@@ -1,0 +1,16 @@
+# Godot 4 generated
+.godot/
+*.import.tmp
+export_presets.cfg.bak
+
+# Local engine binary (downloaded for testing, not part of the project)
+tools/
+
+# Builds
+build/
+*.exe
+*.pck
+
+# OS
+Thumbs.db
+.DS_Store

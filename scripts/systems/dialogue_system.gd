@@ -1,0 +1,154 @@
+extends Node
+## Runs state-based dialogue nodes from RadioDB: timed lines, choices, effects and chaining.
+
+signal line_shown(speaker: String, text: String, duration: float)
+signal choices_shown(choices: Array)
+signal choices_cleared
+signal dialogue_finished(entry_id: String)
+signal dialogue_interrupted(entry_id: String)
+
+## Extra wait allowed for text-to-speech to finish a line.
+const TTS_GRACE := 8.0
+
+var entry_id: String = ""
+var node_id: String = ""
+var voice: String = "ai"
+var _node: Dictionary = {}
+var _line_index: int = -1
+var _timer: float = 0.0
+var _grace: float = 0.0
+var _waiting_choice: bool = false
+var _choices: Array = []
+
+
+func is_active() -> bool:
+	return entry_id != ""
+
+
+func is_waiting_choice() -> bool:
+	return _waiting_choice
+
+
+func start(id: String, voice_profile: String = "ai") -> void:
+	if is_active():
+		stop()
+	entry_id = id
+	voice = voice_profile
+	_enter_node(id)
+
+
+func stop() -> void:
+	if not is_active():
+		return
+	var old := entry_id
+	_clear()
+	AudioManager.stop_voice()
+	dialogue_interrupted.emit(old)
+
+
+func choose(index: int) -> void:
+	if not _waiting_choice or index < 0 or index >= _choices.size():
+		return
+	var choice: Dictionary = _choices[index]
+	_waiting_choice = false
+	_choices = []
+	choices_cleared.emit()
+	_apply_effects(choice)
+	var next_id: String = str(choice.get("next", ""))
+	if next_id != "":
+		_enter_node(next_id)
+	else:
+		_finish()
+
+
+func _enter_node(id: String) -> void:
+	node_id = id
+	_node = RadioDB.node(id)
+	if _node.is_empty():
+		push_warning("Dialogue node not found: %s" % id)
+		_finish()
+		return
+	_line_index = -1
+	_next_line()
+
+
+func _next_line() -> void:
+	_line_index += 1
+	var lines: Array = _node.get("lines", [])
+	if _line_index < lines.size():
+		var line: Array = lines[_line_index]
+		var speaker: String = str(line[0])
+		var text: String = str(line[1])
+		_timer = 1.6 + text.length() * 0.06
+		_grace = TTS_GRACE
+		AudioManager.speak(text, voice)
+		line_shown.emit(speaker, text, _timer)
+		return
+	_end_of_node()
+
+
+func _end_of_node() -> void:
+	_apply_effects(_node)
+	var choices: Array = _node.get("choices", [])
+	if not choices.is_empty():
+		_waiting_choice = true
+		_choices = choices
+		choices_shown.emit(choices)
+		return
+	var next_id: String = str(_node.get("next", ""))
+	if next_id != "":
+		_enter_node(next_id)
+	else:
+		_finish()
+
+
+func _apply_effects(d: Dictionary) -> void:
+	for f: String in d.get("set_flags", []):
+		GameState.set_flag(f)
+	GameState.add_trust(int(d.get("trust", 0)))
+	var objective: String = str(d.get("objective", ""))
+	if objective != "":
+		QuestSystem.set_objective(objective)
+	var item: String = str(d.get("give_item", ""))
+	if item != "" and not Inventory.has_item(item):
+		Inventory.add_item(item)
+
+
+func _finish() -> void:
+	var old := entry_id
+	_clear()
+	dialogue_finished.emit(old)
+
+
+func _clear() -> void:
+	entry_id = ""
+	node_id = ""
+	_node = {}
+	_line_index = -1
+	_waiting_choice = false
+	if not _choices.is_empty():
+		_choices = []
+		choices_cleared.emit()
+
+
+func _process(delta: float) -> void:
+	if not is_active() or _waiting_choice:
+		return
+	_timer -= delta
+	if _timer > 0.0:
+		return
+	# Let text-to-speech finish the sentence, but never hang forever.
+	if AudioManager.is_voice_speaking() and _grace > 0.0:
+		_grace -= delta
+		return
+	_next_line()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not _waiting_choice:
+		return
+	for i in 3:
+		if event.is_action_pressed("choice_%d" % (i + 1)):
+			choose(i)
+			get_viewport().set_input_as_handled()
+			return
