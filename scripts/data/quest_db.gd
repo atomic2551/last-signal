@@ -20,5 +20,40 @@ const OBJECTIVES := {
 }
 
 
+## World position the compass and map point to for an objective, or null when the
+## objective has no single place (tuning the radio, the secret frequency).
+static func target(id: String) -> Variant:
+	var bunker := Chapter5Bunker.ORIGIN
+	match id:
+		"search_boat": return Chapter1Beach.BOAT_POS
+		"find_help": return Chapter1Beach.CRATE_POS
+		"go_north": return Chapter1Beach.CHAPTER_END
+		"find_cabin": return Chapter2Forest.CABIN
+		"find_key": return Chapter2Forest.CAMP
+		"find_fuses":
+			if Inventory.count_of("fuse") + int(GameState.get_flag("fuses_inserted", 0)) >= 3:
+				return Chapter3Power.SHED
+			if not GameState.has_flag("picked_camp_fuse"):
+				return Chapter2Forest.CAMP
+			if not GameState.has_flag("picked_drawer_fuse"):
+				return Chapter2Forest.CABIN
+			if not GameState.has_flag("picked_mast_fuse"):
+				return Chapter2Forest.MAST
+			return Chapter3Power.SHED
+		"start_generator": return Chapter3Power.SHED
+		"activate_tower": return Chapter3Power.HUT
+		"get_card": return Vector3(-18.0, 0.0, 134.0)
+		"enter_bunker": return Chapter5Bunker.ENTRANCE
+		"restore_core_power":
+			if GameState.has_flag("in_bunker"):
+				return bunker + Vector3(7.0, 0.0, -14.0)
+			return Chapter5Bunker.ENTRANCE
+		"reach_core", "final_choice":
+			if GameState.has_flag("in_bunker"):
+				return bunker + Vector3(0.0, 0.0, -48.0)
+			return Chapter5Bunker.ENTRANCE
+	return null
+
+
 static func text(id: String) -> String:
 	return str(OBJECTIVES.get(id, ""))

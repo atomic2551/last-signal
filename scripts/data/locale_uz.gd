@@ -64,6 +64,7 @@ const UI := {
 	"Game loaded.": "O‘yin yuklandi.",
 	# --- HUD ---
 	"OBJECTIVE": "VAZIFA",
+	"YOU": "SIZ",
 	"◌  saving": "◌  saqlanmoqda",
 	"— signal lost —": "— signal yo‘qoldi —",
 	"CHAPTER %d": "%d-BOB",

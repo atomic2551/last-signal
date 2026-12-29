@@ -23,6 +23,7 @@ var _subtitle_timer := 0.0
 var _battery_timer := 0.0
 var _call_timer := 0.0
 var _player: Node
+var _compass: Control
 
 
 func _ready() -> void:
@@ -63,8 +64,11 @@ func _build() -> void:
 	_prompt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	add_child(_prompt)
 
+	_compass = preload("res://scripts/ui/compass.gd").new()
+	add_child(_compass)
+
 	_objective_box = VBoxContainer.new()
-	_objective_box.position = Vector2(36, 30)
+	_objective_box.position = Vector2(36, 68)
 	_objective_box.modulate.a = 0.0
 	add_child(_objective_box)
 	_objective_box.add_child(UITheme.label("OBJECTIVE", 12, UITheme.GREEN_DIM, UITheme.mono_font()))
@@ -73,7 +77,7 @@ func _build() -> void:
 
 	_messages = VBoxContainer.new()
 	_messages.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
-	_messages.offset_top = 96
+	_messages.offset_top = 132
 	_messages.offset_left = -380
 	_messages.offset_right = 380
 	_messages.alignment = BoxContainer.ALIGNMENT_BEGIN
@@ -165,6 +169,7 @@ func _build() -> void:
 
 func bind_player(p: Node) -> void:
 	_player = p
+	_compass.player = p
 	p.prompt_changed.connect(func(text: String) -> void: _prompt.text = text)
 	p.message.connect(show_message)
 	p.battery_changed.connect(_on_battery)
