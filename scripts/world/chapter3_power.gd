@@ -93,7 +93,8 @@ func _build_shed() -> void:
 	for i in 3:
 		var lever := Interactable.new()
 		var key := names[i]
-		lever.prompt_text = "Close %s breaker" % key.to_upper()
+		lever.prompt_text = "Close %s breaker"
+		lever.prompt_args = [key.to_upper()]
 		lever.on_interact = func(p: Node) -> void: _on_breaker(key, p)
 		r.add_child(lever)
 		lever.position = Vector3(0.55 + i * 0.25, 0.95, -1.05)
@@ -105,7 +106,8 @@ func _build_shed() -> void:
 func _update_panel_prompt() -> void:
 	var n := fuses_inserted()
 	_fuse_panel.enabled = n < 3
-	_fuse_panel.prompt_text = "Insert fuse (%d/3 seated)" % n
+	_fuse_panel.prompt_text = "Insert fuse (%d/3 seated)"
+	_fuse_panel.prompt_args = [n]
 
 
 func _on_fuse_panel(p: Node) -> void:
@@ -123,7 +125,7 @@ func _on_fuse_panel(p: Node) -> void:
 		p.show_message("All three fuses seated. Now the breakers.")
 		QuestSystem.set_objective("start_generator")
 	else:
-		p.show_message("Fuse seated (%d/3)." % n)
+		p.show_message(tr("Fuse seated (%d/3).") % n)
 
 
 func _on_breaker(key: String, p: Node) -> void:

@@ -72,19 +72,19 @@ func _build() -> void:
 	_objective_box.add_child(_objective_label)
 
 	_messages = VBoxContainer.new()
-	_messages.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
-	_messages.offset_top = 70
-	_messages.offset_left = -360
-	_messages.offset_right = 360
+	_messages.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	_messages.offset_top = 96
+	_messages.offset_left = -380
+	_messages.offset_right = 380
 	_messages.alignment = BoxContainer.ALIGNMENT_BEGIN
 	add_child(_messages)
 
 	_subtitle_box = VBoxContainer.new()
 	_subtitle_box.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
-	_subtitle_box.offset_top = -380
-	_subtitle_box.offset_bottom = -250
-	_subtitle_box.offset_left = -480
-	_subtitle_box.offset_right = 480
+	_subtitle_box.offset_top = -330
+	_subtitle_box.offset_bottom = -212
+	_subtitle_box.offset_left = -330
+	_subtitle_box.offset_right = 330
 	_subtitle_box.alignment = BoxContainer.ALIGNMENT_END
 	add_child(_subtitle_box)
 	_speaker = UITheme.label("", 14, UITheme.GREEN, UITheme.mono_font())
@@ -207,15 +207,54 @@ func show_objective(text: String) -> void:
 	_objective_tween.tween_property(_objective_box, "modulate:a", 0.0, 1.5)
 
 
+const CONTROLS := [
+	["W A S D", "Walk"], ["Mouse", "Look around"], ["Shift", "Run"], ["Ctrl", "Crouch"],
+	["E", "Interact / pick up"], ["F", "Flashlight"], ["R", "Radio"], ["I", "Inventory"],
+	["M", "Map"], ["Esc", "Pause"],
+]
+
+
+## Short controls card at the start of a new game, so the first minutes are clear.
+func show_controls() -> void:
+	var panel := PanelContainer.new()
+	panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT)
+	panel.offset_left = -290
+	panel.offset_right = -24
+	panel.offset_top = -190
+	panel.offset_bottom = 190
+	add_child(panel)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 4)
+	panel.add_child(v)
+	v.add_child(UITheme.label("CONTROLS", 13, UITheme.GREEN_DIM, UITheme.mono_font()))
+	for row: Array in CONTROLS:
+		var h := HBoxContainer.new()
+		var key := UITheme.label(str(row[0]), 16, UITheme.GREEN, UITheme.mono_font())
+		key.custom_minimum_size = Vector2(104, 0)
+		h.add_child(key)
+		h.add_child(UITheme.label(str(row[1]), 16, UITheme.TEXT, UITheme.body_font()))
+		v.add_child(h)
+	var tip := UITheme.label("Look at objects: a prompt appears.", 13, UITheme.TEXT_DIM, UITheme.body_font())
+	tip.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	tip.custom_minimum_size = Vector2(260, 0)
+	v.add_child(tip)
+	panel.modulate.a = 0.0
+	var tw := create_tween()
+	tw.tween_property(panel, "modulate:a", 1.0, 0.8)
+	tw.tween_interval(16.0)
+	tw.tween_property(panel, "modulate:a", 0.0, 1.5)
+	tw.tween_callback(panel.queue_free)
+
+
 func show_chapter_card(chapter: int) -> void:
-	_card_small.text = "CHAPTER %d" % chapter
+	_card_small.text = tr("CHAPTER %d") % chapter
 	_card_big.text = str(GameState.CHAPTER_TITLES.get(chapter, ""))
 	_play_card(4.0)
 
 
 func show_chapter_complete(chapter: int) -> void:
-	_card_small.text = "CHAPTER %d COMPLETE" % chapter
-	_card_big.text = "Next: %s" % str(GameState.CHAPTER_TITLES.get(chapter + 1, ""))
+	_card_small.text = tr("CHAPTER %d COMPLETE") % chapter
+	_card_big.text = tr("Next: %s") % tr(str(GameState.CHAPTER_TITLES.get(chapter + 1, "")))
 	AudioManager.silence(4.0)
 	_play_card(5.0)
 
@@ -259,9 +298,9 @@ func _on_choices(choices: Array) -> void:
 	_clear_choices()
 	for i in choices.size():
 		var c: Dictionary = choices[i]
-		var l := UITheme.label("%d   %s" % [i + 1, str(c.get("text", ""))], 20, UITheme.GREEN, UITheme.mono_font())
+		var l := UITheme.label("%d   %s" % [i + 1, tr(str(c.get("text", "")))], 20, UITheme.GREEN, UITheme.mono_font())
 		_choices.add_child(l)
-	var hint := UITheme.label("press 1–%d to answer" % choices.size(), 12, UITheme.TEXT_DIM, UITheme.mono_font())
+	var hint := UITheme.label(tr("press 1–%d to answer") % choices.size(), 12, UITheme.TEXT_DIM, UITheme.mono_font())
 	_choices.add_child(hint)
 
 
@@ -271,7 +310,7 @@ func _clear_choices() -> void:
 
 
 func _on_call(freq: float) -> void:
-	_call.text = "◉  INCOMING SIGNAL  %.1f MHz   [R]" % freq
+	_call.text = tr("◉  INCOMING SIGNAL  %.1f MHz   [R]") % freq
 	_call_timer = 14.0
 
 

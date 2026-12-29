@@ -451,7 +451,7 @@ func _teaser() -> void:
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	root.add_child(sub)
 	var line := "The first phase is complete. " + second
-	sub.text = "UNKNOWN VOICE\n" + line
+	sub.text = tr("UNKNOWN VOICE") + "\n" + tr(line)
 	AudioManager.speak(line, "unknown")
 	await wait(6.5)
 	sub.text = ""
@@ -464,7 +464,7 @@ func _teaser() -> void:
 	status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	root.add_child(status)
 	for row: String in ["SIGNAL DETECTED", "SOURCE: UNKNOWN", "STATUS: ACTIVE", extra.get(ending, "")]:
-		status.text += row + "\n"
+		status.text += tr(row) + "\n"
 		AudioManager.play_sfx("tick")
 		await wait(1.2)
 	await wait(1.5)

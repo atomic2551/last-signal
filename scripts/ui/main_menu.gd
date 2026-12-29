@@ -109,12 +109,58 @@ func _ready() -> void:
 	version.offset_top = -36
 	add_child(version)
 
+	# Language switch, top right, always visible and written in both languages.
+	var lang := Button.new()
+	lang.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	lang.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	lang.offset_left = -330
+	lang.offset_right = -40
+	lang.offset_top = 40
+	lang.offset_bottom = 84
+	lang.add_theme_font_override("font", UITheme.mono_font())
+	lang.add_theme_font_size_override("font_size", 16)
+	var refresh_lang := func() -> void:
+		lang.text = "Til / Language:  " + SettingsManager.LANGUAGE_NAMES[SettingsManager.language_index()]
+	refresh_lang.call()
+	lang.pressed.connect(func() -> void:
+		var next := (SettingsManager.language_index() + 1) % SettingsManager.LANGUAGES.size()
+		SettingsManager.set_value("language", SettingsManager.LANGUAGES[next])
+		refresh_lang.call())
+	add_child(lang)
+	if SettingsManager.first_launch:
+		_language_picker()
+
 	_continue_btn.disabled = SaveManager.latest_slot() == ""
 	_show(_main)
 	if _continue_btn.disabled:
 		(_main.get_child(1) as Button).grab_focus()
 	else:
 		_continue_btn.grab_focus()
+
+
+## First launch: ask for the language before anything else.
+func _language_picker() -> void:
+	var cover := UITheme.backdrop(0.92)
+	add_child(cover)
+	var center := CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	cover.add_child(center)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 14)
+	center.add_child(v)
+	var title := UITheme.label("Tilni tanlang  /  Choose your language", 26, UITheme.TEXT, UITheme.title_font())
+	title.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	v.add_child(title)
+	for i in SettingsManager.LANGUAGES.size():
+		var code := SettingsManager.LANGUAGES[i]
+		var b := UITheme.button(SettingsManager.LANGUAGE_NAMES[i], func() -> void:
+			SettingsManager.set_value("language", code)
+			SettingsManager.first_launch = false
+			cover.queue_free()
+			get_tree().reload_current_scene())
+		b.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+		v.add_child(b)
+	(v.get_child(2 if SettingsManager.language_index() == 1 else 1) as Button).grab_focus.call_deferred()
 
 
 func _show(page: Control) -> void:

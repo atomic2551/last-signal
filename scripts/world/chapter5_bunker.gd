@@ -463,7 +463,8 @@ func _console(pos: Vector3, label_text: String, color: Color, ending: String) ->
 	Props.add_mesh(interior, sm, pos + Vector3(0, 1.03, -0.05), Vector3(-25, 0, 0), Props.glow_mat(color, 1.6), false)
 	Props.label(interior, label_text, pos + Vector3(0, 1.35, 0.36), Vector3.ZERO, 0.22, color)
 	var c := Interactable.new()
-	c.prompt_text = "Use %s console" % label_text
+	c.prompt_text = "Use %s console"
+	c.prompt_args = [label_text]
 	c.on_interact = func(p: Node) -> void: _choose(ending, p)
 	interior.add_child(c)
 	c.position = pos + Vector3(0, 1.0, 0)
@@ -495,9 +496,9 @@ func _choose(ending: String, p: Node) -> void:
 		"truth":
 			var found := hidden_found()
 			var ok := found >= TOTAL_HIDDEN
-			var body := "Reverse LETHE. The suppressed memories of subject R. will be restored from the archive.\n\nRecords recovered: %d / %d." % [found, TOTAL_HIDDEN]
+			var body := tr("Reverse LETHE. The suppressed memories of subject R. will be restored from the archive.\n\nRecords recovered: %d / %d.") % [found, TOTAL_HIDDEN]
 			if not ok:
-				body += "\n\nINCOMPLETE RECORDS. The reversal cannot be reconstructed. Find every hidden record on the island."
+				body += "\n\n" + tr("INCOMPLETE RECORDS. The reversal cannot be reconstructed. Find every hidden record on the island.")
 			ui.open_confirm("LETHE REVERSAL", body, "Remember", func() -> void: EndingManager.play("truth"), ok)
 
 

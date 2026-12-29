@@ -81,7 +81,7 @@ func _draw_map() -> void:
 			continue
 		var p := _world_to_map(lm[1], lm[2], rect)
 		_canvas.draw_circle(p, 3.0, UITheme.GREEN)
-		_canvas.draw_string(font, p + Vector2(6, 4), str(lm[0]), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, UITheme.TEXT)
+		_canvas.draw_string(font, p + Vector2(6, 4), tr(str(lm[0])), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, UITheme.TEXT)
 	if player:
 		var pp := _world_to_map(player.global_position.x, player.global_position.z, rect)
 		var fwd := -player.global_basis.z

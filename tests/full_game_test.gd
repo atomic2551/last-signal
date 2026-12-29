@@ -40,7 +40,7 @@ func wait_until(cond: Callable, max_frames: int) -> bool:
 
 func find(prompt_start: String) -> Interactable:
 	for n in world.find_children("*", "StaticBody3D", true, false):
-		if n is Interactable and (n as Interactable).prompt_text.begins_with(prompt_start) and (n as Interactable).enabled:
+		if n is Interactable and (n as Interactable).source_prompt().begins_with(prompt_start) and (n as Interactable).enabled:
 			return n
 	return null
 
@@ -86,6 +86,10 @@ func close_ui() -> void:
 func _run() -> void:
 	Engine.time_scale = 10.0
 	print("== LAST SIGNAL full game test ==")
+	# Play the whole game in Uzbek so every translated format string runs (not saved to settings).
+	SettingsManager.data["language"] = "uz"
+	SettingsManager.apply_language()
+	check(tr("New Game") == "Yangi o‘yin", "Uzbek translation active")
 	GameState.new_game()
 	await frames(10)
 	world = get_tree().current_scene

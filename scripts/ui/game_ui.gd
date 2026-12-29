@@ -74,7 +74,9 @@ func _on_intro_finished() -> void:
 	AudioManager.silence(3.0)
 	get_tree().create_timer(2.0).timeout.connect(func() -> void:
 		hud.show_chapter_card(1)
-		hud.show_objective(QuestSystem.current_text()))
+		hud.show_objective(QuestSystem.current_text())
+		hud.show_controls()
+		hud.show_message("Your boat is right in front of you. Walk up to it and look for supplies."))
 
 
 func open_keypad(code: String, on_success: Callable) -> void:

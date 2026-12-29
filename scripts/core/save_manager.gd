@@ -98,10 +98,10 @@ func delete_slot(slot: String) -> void:
 func describe(slot: String) -> String:
 	var data := read_slot(slot)
 	if data.is_empty():
-		return "— empty —"
+		return tr("— empty —")
 	var meta: Dictionary = data.get("meta", {})
 	var minutes := int(float(meta.get("playtime", 0.0)) / 60.0)
-	return "Ch.%d %s  ·  %s  ·  %d min" % [
-		int(meta.get("chapter", 1)), str(meta.get("chapter_title", "")),
+	return tr("Ch.%d %s  ·  %s  ·  %d min") % [
+		int(meta.get("chapter", 1)), tr(str(meta.get("chapter_title", ""))),
 		str(meta.get("timestamp", "")), minutes,
 	]

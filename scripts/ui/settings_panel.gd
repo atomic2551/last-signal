@@ -14,6 +14,15 @@ func _ready() -> void:
 	grid.add_theme_constant_override("v_separation", 10)
 	add_child(grid)
 
+	_row_label(grid, "Language / Til")
+	var lang := OptionButton.new()
+	lang.custom_minimum_size = Vector2(260, 34)
+	lang.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	for n in SettingsManager.LANGUAGE_NAMES:
+		lang.add_item(n)
+	lang.select(SettingsManager.language_index())
+	lang.item_selected.connect(func(i: int) -> void: SettingsManager.set_value("language", SettingsManager.LANGUAGES[i]))
+	grid.add_child(lang)
 	_add_option(grid, "Graphics quality", SettingsManager.QUALITY_NAMES, "graphics_quality")
 	var res_names: Array[String] = []
 	for r in SettingsManager.RESOLUTIONS:

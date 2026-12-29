@@ -23,7 +23,7 @@ func refresh() -> void:
 	for slot in SaveManager.SLOTS:
 		if saving and slot == "auto":
 			continue
-		var title := "Autosave" if slot == "auto" else "Slot %s" % slot.substr(4)
+		var title := tr("Autosave") if slot == "auto" else tr("Slot %s") % slot.substr(4)
 		var exists := SaveManager.has_slot(slot)
 		var b := UITheme.button("%s     %s" % [title, SaveManager.describe(slot)], func() -> void: slot_chosen.emit(slot))
 		b.custom_minimum_size = Vector2(620, 44)

@@ -8,6 +8,12 @@ const RESOLUTIONS: Array[Vector2i] = [
 	Vector2i(1280, 720), Vector2i(1600, 900), Vector2i(1920, 1080), Vector2i(2560, 1440)
 ]
 const QUALITY_NAMES: Array[String] = ["Low", "Medium", "High"]
+## Locale codes and their names, shown in their own language.
+const LANGUAGES: Array[String] = ["en", "uz"]
+const LANGUAGE_NAMES: Array[String] = ["English", "O‘zbekcha"]
+
+## True when no settings file existed yet (first launch shows a language picker).
+var first_launch := false
 
 ## Action name -> list of physical keys. Mouse buttons are handled separately.
 const KEY_ACTIONS := {
@@ -44,13 +50,16 @@ var data := {
 	"mouse_sensitivity": 0.35,
 	"subtitles": true,
 	"radio_tts": true,
+	"language": "en",
 }
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_register_input()
+	_register_translations()
 	load_settings()
+	apply_language()
 	# Window changes must wait until the main window exists.
 	apply_display.call_deferred()
 
@@ -75,13 +84,20 @@ func set_value(key: String, value: Variant) -> void:
 	apply_audio()
 	if key in ["resolution_index", "fullscreen"]:
 		apply_display()
+	if key == "language":
+		apply_language()
 	settings_changed.emit()
 
 
 func load_settings() -> void:
 	var cfg := ConfigFile.new()
 	if cfg.load(PATH) != OK:
+		first_launch = true
+		data["language"] = "uz" if OS.get_locale_language() == "uz" else "en"
 		return
+	# Settings saved before languages existed: still ask once.
+	if not cfg.has_section_key("settings", "language"):
+		first_launch = true
 	for key: String in data.keys():
 		var v: Variant = cfg.get_value("settings", key, data[key])
 		# Guard against hand-edited files with the wrong type.
@@ -94,6 +110,26 @@ func save_settings() -> void:
 	for key: String in data.keys():
 		cfg.set_value("settings", key, data[key])
 	cfg.save(PATH)
+
+
+func _register_translations() -> void:
+	var t := Translation.new()
+	t.locale = "uz"
+	var text := LocaleUz.all()
+	for src: String in text:
+		t.add_message(src, text[src])
+	TranslationServer.add_translation(t)
+
+
+func apply_language() -> void:
+	var lang: String = data.get("language", "en")
+	if lang not in LANGUAGES:
+		lang = "en"
+	TranslationServer.set_locale(lang)
+
+
+func language_index() -> int:
+	return maxi(0, LANGUAGES.find(str(data.get("language", "en"))))
 
 
 func apply_display() -> void:

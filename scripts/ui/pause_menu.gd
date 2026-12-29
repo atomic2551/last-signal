@@ -38,8 +38,8 @@ func _ready() -> void:
 
 
 func on_open() -> void:
-	_status.text = "Chapter %d — %s      %s" % [
-		GameState.chapter, str(GameState.CHAPTER_TITLES.get(GameState.chapter, "")), QuestSystem.current_text()]
+	_status.text = tr("Chapter %d — %s") % [GameState.chapter, tr(str(GameState.CHAPTER_TITLES.get(GameState.chapter, "")))] \
+		+ "      " + tr(QuestSystem.current_text())
 	_show_page(_main)
 
 
@@ -65,7 +65,7 @@ func _show_slots(saving: bool) -> void:
 func _on_slot(slot: String) -> void:
 	if _slots.saving:
 		if SaveManager.save_game(slot):
-			_status.text = "Saved to %s." % slot
+			_status.text = tr("Saved to %s.") % slot
 		_show_page(_main)
 	else:
 		SaveManager.load_game(slot)

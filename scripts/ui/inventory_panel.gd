@@ -70,7 +70,7 @@ func _refresh() -> void:
 	_list.clear()
 	_ids.clear()
 	for id in Inventory.order:
-		var label := ItemDB.item_name(id)
+		var label := tr(ItemDB.item_name(id))
 		var n := Inventory.count_of(id)
 		if n > 1:
 			label += "  ×%d" % n
@@ -84,7 +84,7 @@ func _refresh() -> void:
 	var battery := 0.0
 	if player:
 		battery = player.battery
-	_footer.text = "FLASHLIGHT BATTERY %d%%      HIDDEN DOCUMENTS %d / %d      [I] close" % [int(battery), found, hidden.size()]
+	_footer.text = tr("FLASHLIGHT BATTERY %d%%      HIDDEN DOCUMENTS %d / %d      [I] close") % [int(battery), found, hidden.size()]
 	if _ids.is_empty():
 		_name.text = "Empty"
 		_type.text = ""
@@ -110,7 +110,7 @@ func _on_select(index: int) -> void:
 	var id := _ids[index]
 	var item := ItemDB.get_item(id)
 	_name.text = str(item.get("name", id))
-	_type.text = str(item.get("type", "")).to_upper()
+	_type.text = tr(str(item.get("type", "")).to_upper())
 	_desc.text = str(item.get("desc", ""))
 	var t: String = item.get("type", "")
 	_inspect_btn.disabled = false
@@ -133,7 +133,7 @@ func _inspect() -> void:
 			AudioManager.speak(str(item.get("text", "")), "okafor")
 			get_tree().call_group("hud", "play_transcript", str(item.get("speaker", "")), str(item.get("text", "")))
 		_:
-			_desc.text = str(item.get("desc", "")) + "\n\nYou turn it over in your hands. Nothing else to see."
+			_desc.text = tr(str(item.get("desc", ""))) + "\n\n" + tr("You turn it over in your hands. Nothing else to see.")
 
 
 func _use() -> void:

@@ -17,6 +17,8 @@ signal interacted(player: Node)
 @export var one_shot: bool = false
 @export var sound: String = ""
 
+## Values for %-placeholders in prompt_text; strings among them are translated too.
+var prompt_args: Array = []
 var enabled: bool = true
 var on_interact: Callable
 
@@ -31,7 +33,17 @@ func can_interact() -> bool:
 
 
 func get_prompt() -> String:
-	return "[E]  " + prompt_text
+	if prompt_args.is_empty():
+		return "[E]  " + tr(prompt_text)
+	var args: Array = []
+	for a: Variant in prompt_args:
+		args.append(tr(a) if a is String else a)
+	return "[E]  " + tr(prompt_text) % args
+
+
+## The prompt in the source language, with arguments filled in (used by tests and logs).
+func source_prompt() -> String:
+	return prompt_text % prompt_args if not prompt_args.is_empty() else prompt_text
 
 
 func interact(player: Node) -> void:

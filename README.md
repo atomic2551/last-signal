@@ -8,6 +8,8 @@ internet kerak emas.
 
 **Holat:** 6 ta bob, 5 ta jumboq, 3 ta yakun va post-credit teaser to'liq o'ynaladi (~30 daqiqa).
 
+**Tillar:** o'zbekcha va inglizcha. Til birinchi ishga tushirishda so'raladi, keyin bosh menyuning yuqori o'ng burchagidan yoki Sozlamalardan almashtiriladi. Radio ovozlari inglizcha (Windows'da o'zbekcha oflayn ovoz yo'q), subtitrlar tanlangan tilda chiqadi.
+
 ![Main menu](docs/screenshots/main-menu.jpg)
 
 | | |
@@ -29,7 +31,8 @@ hid, and descend to the AI core, where you learn who you used to be.
 - Three endings with their own cinematics, and an ending-dependent *LAST SIGNAL II* teaser
 - Every model, texture and sound is generated in code; voices use offline OS text-to-speech
 - Save/load with checkpoints, settings, map, inventory and document reader
-- Headless playthrough tests cover the whole game (72 checks)
+- English and Uzbek, switchable at any time; the full-game test runs in Uzbek
+- Headless playthrough tests cover the whole game (73 checks)
 
 Run: open `project.godot` in Godot 4.8 and press F5. Controls and export steps are below (in Uzbek, commands are universal).
 
@@ -102,7 +105,7 @@ tests/               Headless o'yin testi va skrinshot runner
 .\tools\Godot_v4.8-stable_win64_console.exe --headless --path . res://tests/test_runner.tscn
 ```
 
-1-bobni batafsil tekshiradi (32 tekshiruv). Butun o'yin (6 bob, barcha jumboqlar, uchala yakun):
+1-bobni batafsil tekshiradi (32 tekshiruv). Butun o'yin o'zbek tilida (6 bob, barcha jumboqlar, uchala yakun, 41 tekshiruv):
 
 ```powershell
 .\tools\Godot_v4.8-stable_win64_console.exe --headless --path . res://tests/full_game_runner.tscn
@@ -128,6 +131,11 @@ Yoki terminaldan (shablonlar o'rnatilgandan keyin):
 ```powershell
 .\tools\Godot_v4.8-stable_win64_console.exe --headless --path . --export-release "Windows Desktop" build/windows/LastSignal.exe
 ```
+
+## Tarjima
+
+Matnlar `scripts/data/locale_uz*.gd` fayllarida: kalit — inglizcha asl matn, qiymat — o'zbekcha.
+Godot Label/Button matnlarini avtomatik tarjima qiladi; qismlardan yig'iladigan matnlar `tr()` bilan o'ralgan.
 
 ## O'yin tuzilmasi
 

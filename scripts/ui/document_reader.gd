@@ -42,8 +42,8 @@ func _ready() -> void:
 
 func open_item(id: String) -> void:
 	var item := ItemDB.get_item(id)
-	_title.text = str(item.get("name", id)).to_upper()
-	_body.text = str(item.get("text", item.get("desc", "")))
+	_title.text = tr(str(item.get("name", id))).to_upper()
+	_body.text = tr(str(item.get("text", item.get("desc", ""))))
 	open_requested.emit(self)
 
 

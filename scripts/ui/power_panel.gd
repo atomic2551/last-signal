@@ -79,7 +79,7 @@ func _toggle(system: String) -> void:
 	a[system] = want
 	if want and used(a) > CAPACITY:
 		AudioManager.play_sfx("spark", -6.0)
-		_status.text = "BUS OVERLOAD: %d / %d units. Switch something off first." % [used(a), CAPACITY]
+		_status.text = tr("BUS OVERLOAD: %d / %d units. Switch something off first.") % [used(a), CAPACITY]
 		return
 	AudioManager.play_sfx("breaker", -4.0)
 	GameState.set_flag("power_alloc", a)
@@ -88,15 +88,22 @@ func _toggle(system: String) -> void:
 	elif a.get("door", false) and a.get("ventilation", false):
 		_status.text = "CORE DOOR READY. Interlock released."
 	else:
-		_status.text = "%s %s." % [system.to_upper(), "ONLINE" if want else "OFFLINE"]
+		_status.text = "%s %s." % [tr(_label_of(system)), tr("ONLINE") if want else tr("OFFLINE")]
 	_refresh()
+
+
+func _label_of(system: String) -> String:
+	for s: Array in SYSTEMS:
+		if s[0] == system:
+			return str(s[1])
+	return system
 
 
 func _refresh() -> void:
 	var a := allocation()
 	var u := used(a)
 	_bar.value = u
-	_load_label.text = "LOAD  %d / %d UNITS" % [u, CAPACITY]
+	_load_label.text = tr("LOAD  %d / %d UNITS") % [u, CAPACITY]
 	for s: Array in SYSTEMS:
 		var on := bool(a.get(s[0], false))
-		(_rows[s[0]] as Button).text = "%s  %-18s %d u   %s" % ["■" if on else "□", s[1], s[2], "ONLINE" if on else "offline"]
+		(_rows[s[0]] as Button).text = "%s  %-18s %d u   %s" % ["■" if on else "□", tr(s[1]), s[2], tr("ONLINE") if on else tr("offline")]
