@@ -2,7 +2,7 @@ class_name ProceduralAudio
 ## Generates every sound in the game from code, so no audio assets are required.
 ## Results are cached in user:// to keep later startups fast.
 
-const CACHE_DIR := "user://audio_cache_v2"
+const CACHE_DIR := "user://audio_cache_v3"
 const AMBIENT_RATE := 11025
 const SFX_RATE := 22050
 
@@ -107,26 +107,44 @@ static func _static_loop() -> AudioStreamWAV:
 	return _to_wav(_normalize(_make_seamless(s, n), 0.8), rate, true)
 
 
+## Sea: a deep low-passed roar plus a band-limited "wash" that swells with each wave.
+## Everything is filtered below ~1.2 kHz: raw white noise here sounded like crackling.
 static func _waves_loop() -> AudioStreamWAV:
-	var rate := AMBIENT_RATE
+	var rate := SFX_RATE
 	var n := rate * 12
 	var total := n + rate
 	var s := PackedFloat32Array()
 	s.resize(total)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 777
+	var k_roar := 1.0 - exp(-TAU * 350.0 / rate)
+	var k_hi := 1.0 - exp(-TAU * 1100.0 / rate)
+	var k_lo := 1.0 - exp(-TAU * 250.0 / rate)
+	var k_env := 1.0 - exp(-TAU * 4.0 / rate)
 	var brown := 0.0
-	var lp := 0.0
+	var r1 := 0.0
+	var r2 := 0.0
+	var h1 := 0.0
+	var h2 := 0.0
+	var l1 := 0.0
+	var env := 0.0
 	for i in total:
 		var t := float(i) / rate
 		var w := rng.randf_range(-1.0, 1.0)
-		brown = brown * 0.996 + w * 0.05
-		lp += (w - lp) * 0.25
-		# Two swells per loop with one bigger crash.
+		brown = brown * 0.998 + w * 0.04
+		r1 += (brown - r1) * k_roar
+		r2 += (r1 - r2) * k_roar
+		# Band-pass the wash: two-pole low-pass at 1.1 kHz minus a low-pass at 250 Hz.
+		h1 += (w - h1) * k_hi
+		h2 += (h1 - h2) * k_hi
+		l1 += (h2 - l1) * k_lo
+		var wash := h2 - l1
+		# Two swells per loop, the second one bigger, smoothed so nothing clicks.
 		var swell := pow(0.5 + 0.5 * sin(TAU * t / 6.0 - PI / 2.0), 2.0)
-		swell *= 0.7 + 0.3 * (0.5 + 0.5 * sin(TAU * t / 12.0))
-		s[i] = brown * (0.6 + 0.4 * swell) + lp * 0.3 * pow(swell, 3.0)
-	return _to_wav(_normalize(_make_seamless(s, n), 0.85), rate, true)
+		swell *= 0.75 + 0.25 * (0.5 + 0.5 * sin(TAU * t / 12.0))
+		env += (swell - env) * k_env
+		s[i] = r2 * 5.0 * (0.65 + 0.35 * env) + wash * 2.2 * env * env
+	return _to_wav(_normalize(_make_seamless(s, n), 0.6), rate, true)
 
 
 static func _wind_loop() -> AudioStreamWAV:

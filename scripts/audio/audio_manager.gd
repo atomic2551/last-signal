@@ -56,6 +56,16 @@ func _setup_buses() -> void:
 	dist.mode = AudioEffectDistortion.MODE_LOFI
 	dist.drive = 0.25
 	AudioServer.add_bus_effect(radio, dist)
+	# Master limiter so the summed layers never clip into crackle.
+	var master := AudioServer.get_bus_index("Master")
+	var has_limiter := false
+	for i in AudioServer.get_bus_effect_count(master):
+		if AudioServer.get_bus_effect(master, i) is AudioEffectHardLimiter:
+			has_limiter = true
+	if not has_limiter:
+		var limiter := AudioEffectHardLimiter.new()
+		limiter.ceiling_db = -1.0
+		AudioServer.add_bus_effect(master, limiter)
 	# Ambient bus gets a large, foggy space.
 	var ambient := AudioServer.get_bus_index("Ambient")
 	var reverb := AudioEffectReverb.new()

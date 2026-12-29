@@ -273,7 +273,7 @@ func _process(delta: float) -> void:
 		var d := Vector2(p.x, p.z).length()
 		var shore := clampf(1.0 - (IslandTerrain.ISLAND_RADIUS - d) / 70.0, 0.0, 1.0)
 		var height := clampf(p.y / 25.0, 0.0, 1.0)
-		AudioManager.set_ambient(0.2 + shore * 0.7, 0.4 + height * 0.5)
+		AudioManager.set_ambient(0.18 + shore * 0.55, 0.35 + height * 0.4)
 	else:
 		AudioManager.set_ambient(0.0, 0.0)
 	# Radio interference shows up as faint picture distortion while the voice talks.
