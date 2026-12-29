@@ -8,6 +8,31 @@ internet kerak emas.
 
 **Holat:** 6 ta bob, 5 ta jumboq, 3 ta yakun va post-credit teaser to'liq o'ynaladi (~30 daqiqa).
 
+![Main menu](docs/screenshots/main-menu.jpg)
+
+| | |
+|---|---|
+| ![First contact on 88.4 MHz](docs/screenshots/radio-first-contact.jpg) | ![Forest path](docs/screenshots/forest-path.jpg) |
+| ![Radio tower](docs/screenshots/radio-tower.jpg) | ![Bunker corridor](docs/screenshots/bunker-corridor.jpg) |
+| ![AI core](docs/screenshots/ai-core.jpg) | ![Ending: The Truth](docs/screenshots/ending-truth.jpg) |
+
+## English
+
+**LAST SIGNAL** is a ~30-minute first-person psychological mystery for Windows, built in Godot 4.8
+with GDScript. Twelve years after Kestrel Research Station went silent, a voice on 88.4 MHz asks for
+help. You land on the island, restore its power, tune a portable radio to find what the scientists
+hid, and descend to the AI core, where you learn who you used to be.
+
+- Interactive radio (87.5–108.0 MHz) with distance-based signal strength and five stations
+- State-based dialogue: the AI reacts to what you find and to whether you obey it
+- Five puzzles: generator fuse order, hidden frequency, keypad code, power routing, final choice
+- Three endings with their own cinematics, and an ending-dependent *LAST SIGNAL II* teaser
+- Every model, texture and sound is generated in code; voices use offline OS text-to-speech
+- Save/load with checkpoints, settings, map, inventory and document reader
+- Headless playthrough tests cover the whole game (72 checks)
+
+Run: open `project.godot` in Godot 4.8 and press F5. Controls and export steps are below (in Uzbek, commands are universal).
+
 ## Talablar
 
 - Windows 10/11, Vulkan qo'llab-quvvatlaydigan GPU (Forward+ renderer)
