@@ -43,6 +43,7 @@ var _capsule: CapsuleShape3D
 var _pitch := 0.0
 var _height := STAND_HEIGHT
 var _bob_t := 0.0
+var _bob_offset := Vector3.ZERO
 var _step_dist := 0.0
 var _focused: Object = null
 var _last_prompt := ""
@@ -81,6 +82,10 @@ func _build() -> void:
 	_camera.near = 0.05
 	_camera.far = 600.0
 	_camera.current = true
+	# The camera follows the interpolated head every rendered frame (smooth at any
+	# refresh rate) but takes yaw/pitch directly, so mouse look has no added lag.
+	_camera.top_level = true
+	_camera.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	_head.add_child(_camera)
 
 	_ray = RayCast3D.new()
@@ -98,6 +103,7 @@ func _build() -> void:
 	# The flashlight lags slightly behind the camera for a hand-held feel.
 	_flash_pivot = Node3D.new()
 	_flash_pivot.top_level = true
+	_flash_pivot.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(_flash_pivot)
 	_flashlight = SpotLight3D.new()
 	_flashlight.light_color = Color(1.0, 0.94, 0.82)
@@ -216,11 +222,25 @@ func _update_bob_and_steps(delta: float) -> void:
 		if _step_dist >= stride:
 			_step_dist = 0.0
 			var vol := -14.0 if crouching else (-4.0 if hspeed > 4.5 else -8.0)
-			AudioManager.play_sfx("footstep", vol, 0.15)
+			AudioManager.play_step(_surface(), vol)
 	else:
 		_bob_t = lerpf(_bob_t, roundf(_bob_t / PI) * PI, delta * 6.0)
 	var amp := 0.035 if hspeed > 4.5 else 0.022
-	_camera.position = Vector3(cos(_bob_t * 0.5) * amp * 0.5, absf(sin(_bob_t)) * amp, 0.0)
+	_bob_offset = Vector3(cos(_bob_t * 0.5) * amp * 0.5, absf(sin(_bob_t)) * amp, 0.0)
+
+
+## What the player is standing on, for footstep sounds.
+func _surface() -> String:
+	if GameState.has_flag("in_bunker"):
+		return "metal"
+	for i in get_slide_collision_count():
+		var c := get_slide_collision(i)
+		if c.get_normal().y > 0.6:
+			var col := c.get_collider()
+			if col and col.has_meta("surface"):
+				return str(col.get_meta("surface"))
+			break
+	return "sand" if global_position.y < 1.9 else "grass"
 
 
 func _update_water(delta: float) -> void:
@@ -233,6 +253,7 @@ func _update_water(delta: float) -> void:
 		_water_cooldown = 2.0
 		global_position = _safe_position
 		velocity = Vector3.ZERO
+		reset_physics_interpolation()
 		show_message("The freezing water forces you back to shore.")
 	elif global_position.y < WATER_SLOW_Y and _water_cooldown <= 0.0:
 		_water_cooldown = 6.0
@@ -240,8 +261,15 @@ func _update_water(delta: float) -> void:
 
 
 func _process(delta: float) -> void:
+	_update_camera()
 	_update_flashlight(delta)
 	_update_focus()
+
+
+func _update_camera() -> void:
+	var head := _head.get_global_transform_interpolated()
+	var basis := Basis.from_euler(Vector3(_pitch, rotation.y, 0.0))
+	_camera.global_transform = Transform3D(basis, head.origin + basis * _bob_offset)
 
 
 func _update_flashlight(delta: float) -> void:
@@ -337,10 +365,11 @@ func look_at_point(point: Vector3) -> void:
 	var flat := Vector3(point.x, global_position.y, point.z)
 	if flat.distance_to(global_position) > 0.01:
 		look_at(flat, Vector3.UP)
-	var eye := _camera.global_position
+	var eye := _head.global_position
 	var d := point - eye
 	_pitch = clampf(atan2(d.y, Vector2(d.x, d.z).length()), deg_to_rad(-85.0), deg_to_rad(85.0))
 	_head.rotation.x = _pitch
+	_update_camera()
 
 
 func to_dict() -> Dictionary:
@@ -357,6 +386,7 @@ func to_dict() -> Dictionary:
 func from_dict(d: Dictionary) -> void:
 	var p: Array = d.get("position", [global_position.x, global_position.y, global_position.z])
 	global_position = Vector3(float(p[0]), float(p[1]) + 0.1, float(p[2]))
+	reset_physics_interpolation()
 	_safe_position = global_position
 	rotation.y = float(d.get("yaw", 0.0))
 	_pitch = float(d.get("pitch", 0.0))

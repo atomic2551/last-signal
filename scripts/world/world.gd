@@ -20,6 +20,15 @@ var zone := "outside"
 var post_material: ShaderMaterial
 var _dust: GPUParticles3D
 var _event_timer := 40.0
+var _rain: GPUParticles3D
+var _fireflies: GPUParticles3D
+var _raining := false
+var _weather_timer := 150.0
+var _lightning_timer := 20.0
+var _foghorn_timer := 35.0
+var _creak_timer := 12.0
+var _heart_timer := 0.0
+var _flash := 0.0
 var _rng := RandomNumberGenerator.new()
 
 
@@ -61,6 +70,7 @@ func _ready() -> void:
 	player.look_at_point(Chapter1Beach.BOAT_POS + Vector3(0, 1.0, 0))
 	_build_dust()
 	_build_post_process()
+	_build_weather()
 
 	ui = UI_SCENE.instantiate()
 	add_child(ui)
@@ -68,6 +78,7 @@ func _ready() -> void:
 
 	SettingsManager.settings_changed.connect(apply_quality)
 	GameState.chapter_changed.connect(_on_chapter_changed)
+	GameState.flag_changed.connect(_on_story_flag)
 	apply_quality()
 	AudioManager.set_music(0.35)
 
@@ -101,6 +112,7 @@ func travel(target: Vector3, look_target: Vector3, new_zone: String) -> void:
 	await ui.fade(1.0, 0.6)
 	player.global_position = target
 	player.velocity = Vector3.ZERO
+	player.reset_physics_interpolation()
 	player.look_at_point(look_target)
 	set_zone(new_zone)
 	await get_tree().create_timer(0.3).timeout
@@ -182,6 +194,7 @@ func _build_ocean() -> void:
 ## Floating motes that catch the flashlight beam.
 func _build_dust() -> void:
 	_dust = GPUParticles3D.new()
+	_dust.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	_dust.amount = 220
 	_dust.lifetime = 8.0
 	_dust.preprocess = 8.0
@@ -234,6 +247,7 @@ func set_zone(new_zone: String) -> void:
 	env.volumetric_fog_density = 0.012 if inside else 0.03
 	_dust.amount_ratio = 0.5 if inside else 1.0
 	AudioManager.set_hum(0.55 if inside else 0.0)
+	AudioManager.music_context("bunker" if inside else "island", 8.0 if inside else 30.0)
 	GameState.set_flag("in_bunker", inside)
 
 
@@ -241,9 +255,11 @@ func set_zone(new_zone: String) -> void:
 func apply_quality() -> void:
 	var q: int = SettingsManager.data["graphics_quality"]
 	var vp := get_viewport()
-	vp.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X][q]
+	vp.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_2X][q]
 	vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if q == 0 else Viewport.SCREEN_SPACE_AA_DISABLED
-	vp.scaling_3d_scale = [0.75, 1.0, 1.0][q]
+	vp.use_taa = q == 2
+	vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR if q == 0 else Viewport.SCALING_3D_MODE_BILINEAR
+	vp.scaling_3d_scale = [0.77, 1.0, 1.0][q]
 	env.volumetric_fog_enabled = q >= 1
 	env.volumetric_fog_albedo = Color(0.72, 0.77, 0.82)
 	env.volumetric_fog_length = 56.0 if q == 2 else 36.0
@@ -267,7 +283,7 @@ func _process(delta: float) -> void:
 	if player == null:
 		return
 	var p := player.global_position
-	_dust.global_position = p + Vector3(0, 1.2, 0)
+	_dust.global_position = player.get_global_transform_interpolated().origin + Vector3(0, 1.2, 0)
 	if zone == "outside":
 		# Waves louder near the shore, wind louder on high ground.
 		var d := Vector2(p.x, p.z).length()
@@ -280,6 +296,141 @@ func _process(delta: float) -> void:
 	var talking := DialogueSystem.is_active() and RadioSystem.is_on
 	post_material.set_shader_parameter("distortion", 0.35 if talking else 0.0)
 	_ambient_events(delta, p)
+	_update_world_life(delta, p)
+
+
+# --- Living world: weather, lightning, fireflies, distant sounds -----------------------
+
+func _build_weather() -> void:
+	_rain = GPUParticles3D.new()
+	_rain.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	_rain.amount = 1400
+	_rain.lifetime = 1.1
+	_rain.emitting = false
+	_rain.visibility_aabb = AABB(Vector3(-20, -20, -20), Vector3(40, 40, 40))
+	var rm := ParticleProcessMaterial.new()
+	rm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	rm.emission_box_extents = Vector3(14, 0.5, 14)
+	rm.direction = Vector3(0.15, -1, 0.05)
+	rm.spread = 3.0
+	rm.initial_velocity_min = 16.0
+	rm.initial_velocity_max = 20.0
+	rm.gravity = Vector3(0, -9.8, 0)
+	_rain.process_material = rm
+	var streak := QuadMesh.new()
+	streak.size = Vector2(0.015, 0.55)
+	var sm := StandardMaterial3D.new()
+	sm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	sm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	sm.billboard_mode = BaseMaterial3D.BILLBOARD_FIXED_Y
+	sm.albedo_color = Color(0.7, 0.75, 0.8, 0.28)
+	streak.material = sm
+	_rain.draw_pass_1 = streak
+	add_child(_rain)
+
+	_fireflies = GPUParticles3D.new()
+	_fireflies.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	_fireflies.amount = 45
+	_fireflies.lifetime = 9.0
+	_fireflies.preprocess = 9.0
+	_fireflies.visibility_aabb = AABB(Vector3(-20, -5, -20), Vector3(40, 12, 40))
+	var fm := ParticleProcessMaterial.new()
+	fm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	fm.emission_box_extents = Vector3(16, 1.5, 16)
+	fm.gravity = Vector3.ZERO
+	fm.initial_velocity_min = 0.1
+	fm.initial_velocity_max = 0.35
+	fm.turbulence_enabled = true
+	fm.turbulence_noise_strength = 1.2
+	fm.turbulence_noise_scale = 3.0
+	var fade := Gradient.new()
+	fade.set_color(0, Color(1, 1, 1, 0))
+	fade.add_point(0.3, Color(1, 1, 1, 1))
+	fade.add_point(0.7, Color(1, 1, 1, 0.2))
+	fade.set_color(fade.get_point_count() - 1, Color(1, 1, 1, 0))
+	var ramp := GradientTexture1D.new()
+	ramp.gradient = fade
+	fm.color_ramp = ramp
+	_fireflies.process_material = fm
+	var dot := SphereMesh.new()
+	dot.radius = 0.03
+	dot.height = 0.06
+	dot.radial_segments = 6
+	dot.rings = 3
+	var glow := StandardMaterial3D.new()
+	glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	glow.vertex_color_use_as_albedo = true
+	glow.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	glow.albedo_color = Color(0.75, 1.0, 0.45)
+	glow.emission_enabled = true
+	glow.emission = Color(0.6, 1.0, 0.35)
+	glow.emission_energy_multiplier = 5.0
+	dot.material = glow
+	_fireflies.draw_pass_1 = dot
+	_fireflies.emitting = false
+	add_child(_fireflies)
+
+
+func _update_world_life(delta: float, p: Vector3) -> void:
+	var outside := zone == "outside"
+	var in_forest := outside and p.y > 3.0 and Vector2(p.x, p.z).length() < 140.0
+	# Weather: long clear spells, shorter showers (from the forest chapter on).
+	_weather_timer -= delta
+	if _weather_timer <= 0.0:
+		_raining = not _raining and GameState.chapter >= 2
+		_weather_timer = randf_range(70.0, 130.0) if _raining else randf_range(150.0, 260.0)
+	var rain_now := _raining and outside
+	_rain.emitting = rain_now
+	_rain.global_position = p + Vector3(0, 9, 0) + player.velocity * 0.4
+	_fireflies.emitting = in_forest and not rain_now and SettingsManager.data["graphics_quality"] >= 1
+	_fireflies.global_position = p + Vector3(0, 0.8, 0)
+	AudioManager.set_weather(0.55 if rain_now else 0.0, 0.0 if rain_now or not in_forest else 0.35)
+	env.fog_density = lerpf(env.fog_density, (0.024 if rain_now else 0.018) if outside else 0.012, delta * 0.2)
+	# Lightning during rain: a double flash, thunder a moment later.
+	if rain_now:
+		_lightning_timer -= delta
+		if _lightning_timer <= 0.0:
+			_lightning_timer = randf_range(18.0, 40.0)
+			_flash = 1.0
+			var thunder := "thunder_%d" % randi_range(1, 3)
+			get_tree().create_timer(randf_range(0.8, 2.6)).timeout.connect(func() -> void:
+				AudioManager.play_sfx(thunder, -3.0))
+	if _flash > 0.0:
+		_flash = maxf(0.0, _flash - delta * 3.0)
+		var strobe := _flash * (1.0 if fmod(_flash, 0.5) > 0.2 else 0.35)
+		moon.light_energy = 0.36 + strobe * 3.5
+		env.ambient_light_energy = 0.46 + strobe * 1.4
+	elif outside:
+		moon.light_energy = 0.36
+		env.ambient_light_energy = lerpf(env.ambient_light_energy, 0.46, delta * 2.0)
+	# A foghorn from somewhere out at sea.
+	_foghorn_timer -= delta
+	if _foghorn_timer <= 0.0:
+		_foghorn_timer = randf_range(80.0, 150.0)
+		if outside:
+			var sea_dist := maxf(0.0, IslandTerrain.ISLAND_RADIUS - Vector2(p.x, p.z).length())
+			AudioManager.play_sfx("foghorn", -6.0 - sea_dist / 12.0)
+	# Old wood and steel settling around you.
+	_creak_timer -= delta
+	if _creak_timer <= 0.0:
+		_creak_timer = randf_range(10.0, 25.0)
+		var near_cabin := p.distance_to(chapter2.cabin_root.global_position) < 8.0
+		if near_cabin or zone == "bunker":
+			AudioManager.play_sfx("creak_%d" % randi_range(1, 2), -10.0, 0.1)
+	# Near the core, once ECHO has spoken your name, you can hear your own heart.
+	if zone == "bunker" and GameState.has_flag("identity_revealed") and not GameState.has_flag("ending"):
+		var core := Chapter5Bunker.ORIGIN + Vector3(0, 0, -53)
+		if p.distance_to(core) < 16.0:
+			_heart_timer -= delta
+			if _heart_timer <= 0.0:
+				_heart_timer = 1.05
+				AudioManager.play_sfx("heartbeat", -8.0)
+
+
+## Story beats get a short piano phrase.
+func _on_story_flag(flag: String, value: Variant) -> void:
+	if typeof(value) == TYPE_BOOL and value and flag in ["picked_supply_crate", "power_restored", "tower_active", "bunker_open", "core_door_open", "heard_relay"]:
+		AudioManager.play_sfx("discover", -6.0)
 
 
 ## Occasional unsettling sounds once the voice has made contact.

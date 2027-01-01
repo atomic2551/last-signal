@@ -31,6 +31,8 @@ hid, and descend to the AI core, where you learn who you used to be.
 - Three endings with their own cinematics, and an ending-dependent *LAST SIGNAL II* teaser
 - Every model, texture and sound is generated in code; voices use offline OS text-to-speech
 - Save/load with checkpoints, settings, map, inventory and document reader
+- Original piano soundtrack and designed sound effects, synthesized by scripts in `tools_src/audio`
+- Living night: rain showers with lightning, fireflies, a distant foghorn, smooth camera via physics interpolation
 - English and Uzbek, switchable at any time; the full-game test runs in Uzbek
 - Headless playthrough tests cover the whole game (73 checks)
 
@@ -130,6 +132,22 @@ Yoki terminaldan (shablonlar o'rnatilgandan keyin):
 
 ```powershell
 .\tools\Godot_v4.8-stable_win64_console.exe --headless --path . --export-release "Windows Desktop" build/windows/LastSignal.exe
+```
+
+## Musiqa va ovoz
+
+Saundtrek to'liq original: yumshoq pianino, pad va uzun reverb, sokin ambient o'yin musiqasi uslubida.
+Har bir nota `tools_src/audio/compose_music.py` da sintez qilinadi (numpy + soundfile), natija `assets/music/*.ogg`:
+*Kestrel* (menyu), *Fog* (orol), *Beneath* (bunker), *Dawn* (yakunlar). Musiqa vaqti-vaqti bilan chalinadi,
+treklar orasida jimlik qoladi, dialog paytida pasayadi.
+
+Effektlar (`tools_src/audio/make_sfx.py` → `assets/sfx/`): uzoqdagi mayoq signali, momaqaldiroq, yomg'ir,
+chigirtkalar, qum/o't/yog'och/metallda qadamlar, g'ichirlash, yurak urishi, topilma uchun pianino signali.
+
+```powershell
+python -m pip install --user numpy soundfile
+python tools_src/audio/compose_music.py
+python tools_src/audio/make_sfx.py
 ```
 
 ## Tarjima

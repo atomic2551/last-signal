@@ -83,7 +83,8 @@ func _to_menu() -> void:
 
 
 func _run() -> void:
-	AudioManager.set_music(0.4)
+	AudioManager.set_music(0.15)
+	AudioManager.music_context("bunker" if ending == "transmission" else "ending", 3.0)
 	match ending:
 		"transmission":
 			await _cinematic_transmission()

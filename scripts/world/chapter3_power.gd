@@ -54,7 +54,7 @@ func _build_shed() -> void:
 	r.position = ground(SHED.x, SHED.z)
 	r.rotation_degrees.y = 90.0
 	# Open-front lean-to.
-	Props.box(r, Vector3(3.2, 0.1, 2.4), Vector3(0, 0.05, 0), Color(0.3, 0.3, 0.29))
+	Props.box(r, Vector3(3.2, 0.1, 2.4), Vector3(0, 0.05, 0), Color(0.3, 0.3, 0.29)).set_meta("surface", "wood")
 	Props.box(r, Vector3(3.2, 2.4, 0.15), Vector3(0, 1.2, -1.2), Color(0.28, 0.22, 0.16))
 	Props.box(r, Vector3(0.15, 2.4, 2.4), Vector3(-1.6, 1.2, 0), Color(0.28, 0.22, 0.16))
 	Props.box(r, Vector3(0.15, 2.4, 2.4), Vector3(1.6, 1.2, 0), Color(0.28, 0.22, 0.16))
@@ -328,7 +328,7 @@ func _build_hut() -> void:
 	var floor_y := _max_height(HUT.x, HUT.z, w, d) + 0.08
 	r.position = Vector3(HUT.x, floor_y, HUT.z)
 	var concrete := Color(0.42, 0.42, 0.4)
-	Props.box(r, Vector3(w + 0.3, 1.5, d + 0.3), Vector3(0, -0.75, 0), Color(0.3, 0.3, 0.29))
+	Props.box(r, Vector3(w + 0.3, 1.5, d + 0.3), Vector3(0, -0.75, 0), Color(0.3, 0.3, 0.29)).set_meta("surface", "metal")
 	Props.box(r, Vector3(w, h, 0.2), Vector3(0, h * 0.5, -d * 0.5), concrete)
 	Props.box(r, Vector3(0.2, h, d), Vector3(-w * 0.5, h * 0.5, 0), concrete)
 	Props.box(r, Vector3(0.2, h, d), Vector3(w * 0.5, h * 0.5, 0), concrete)

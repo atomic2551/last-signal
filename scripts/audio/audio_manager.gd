@@ -2,6 +2,16 @@ extends Node
 ## Audio buses, ambient layers, radio static, sound effects and text-to-speech voices.
 
 const SFX_POOL_SIZE := 16
+## Soundtrack per context (original tracks in assets/music, made by tools_src/audio).
+const MUSIC := {
+	"menu": ["kestrel"],
+	"island": ["fog", "kestrel"],
+	"bunker": ["beneath"],
+	"ending": ["dawn"],
+}
+## Silence between tracks, in seconds: music comes and goes, it never nags.
+const MUSIC_GAP := {"menu": Vector2(6, 10), "island": Vector2(45, 95), "bunker": Vector2(30, 60), "ending": Vector2(999, 999)}
+const TRACK_DB := -6.0
 
 var _streams: Dictionary = {}
 var _sfx_pool: Array[AudioStreamPlayer] = []
@@ -11,6 +21,17 @@ var _waves: AudioStreamPlayer
 var _static: AudioStreamPlayer
 var _hum: AudioStreamPlayer
 var _target_hum := 0.0
+var _crickets: AudioStreamPlayer
+var _rain: AudioStreamPlayer
+var _target_crickets := 0.0
+var _target_rain := 0.0
+var _tracks: Array[AudioStreamPlayer] = []
+var _track_current: AudioStreamPlayer
+var _music_context := ""
+var _track_index := 0
+var _gap_timer := -1.0
+var _duck := 1.0
+var _track_gain := 0.0
 
 var _target_waves := 0.0
 var _target_wind := 0.0
@@ -31,6 +52,14 @@ func _ready() -> void:
 	_waves = _make_loop("waves", "Ambient")
 	_static = _make_loop("static", "Radio")
 	_hum = _make_loop("hum", "Ambient")
+	_crickets = _make_loop("crickets", "Ambient")
+	_rain = _make_loop("rain", "Ambient")
+	for i in 2:
+		var tp := AudioStreamPlayer.new()
+		tp.bus = "Music"
+		tp.volume_db = -80.0
+		add_child(tp)
+		_tracks.append(tp)
 	for i in SFX_POOL_SIZE:
 		var p := AudioStreamPlayer.new()
 		p.bus = "SFX"
@@ -83,9 +112,16 @@ func _make_loop(sound: String, bus: String) -> AudioStreamPlayer:
 	return p
 
 
-func stream(sound: String) -> AudioStreamWAV:
+## Designed sounds in assets/sfx win; everything else is synthesized at runtime.
+func stream(sound: String) -> AudioStream:
 	if not _streams.has(sound):
-		_streams[sound] = ProceduralAudio.get_stream(sound)
+		var path := "res://assets/sfx/%s.ogg" % sound
+		if ResourceLoader.exists(path):
+			var ogg := load(path) as AudioStreamOggVorbis
+			ogg.loop = sound in ["crickets", "rain"]
+			_streams[sound] = ogg
+		else:
+			_streams[sound] = ProceduralAudio.get_stream(sound)
 	return _streams[sound]
 
 
@@ -94,8 +130,13 @@ func _process(delta: float) -> void:
 	var silence := 0.35 if _silence_timer > 0.0 else 1.0
 	_fade(_waves, _target_waves * silence, delta)
 	_fade(_wind, _target_wind * silence, delta)
-	_fade(_music, _target_music * silence, delta * 0.3)
+	# The drone steps back while a soundtrack piece is playing.
+	var track_playing := _track_current != null and _track_current.playing
+	_fade(_music, _target_music * silence * (0.35 if track_playing else 1.0), delta * 0.3)
 	_fade(_hum, _target_hum * silence, delta)
+	_fade(_crickets, _target_crickets * silence, delta * 0.5)
+	_fade(_rain, _target_rain, delta * 0.3)
+	_update_music(delta, silence)
 	var static_level := 0.0
 	if _radio_active:
 		static_level = 0.06 + (1.0 - _radio_clarity) * 0.75
@@ -144,6 +185,70 @@ func set_music(level: float) -> void:
 	_target_music = clampf(level, 0.0, 1.0)
 
 
+func set_weather(rain: float, crickets: float) -> void:
+	_target_rain = clampf(rain, 0.0, 1.0)
+	_target_crickets = clampf(crickets, 0.0, 1.0)
+
+
+func play_step(surface: String, volume_db: float) -> void:
+	play_sfx("step_%s_%d" % [surface, randi_range(1, 4)], volume_db, 0.08)
+
+
+# --- Soundtrack -----------------------------------------------------------------------
+
+## Switch soundtrack context ("menu", "island", "bunker", "ending", or "" for none).
+func music_context(context: String, first_delay: float = 2.0) -> void:
+	if context == _music_context:
+		return
+	_music_context = context
+	_track_index = 0
+	if _track_current and _track_current.playing:
+		var old := _track_current
+		var tw := create_tween()
+		tw.tween_property(old, "volume_db", -60.0, 3.0)
+		tw.tween_callback(old.stop)
+	_track_current = null
+	_gap_timer = first_delay if context != "" else -1.0
+
+
+func _start_next_track() -> void:
+	var list: Array = MUSIC.get(_music_context, [])
+	if list.is_empty():
+		return
+	var name: String = list[_track_index % list.size()]
+	_track_index += 1
+	var s := load("res://assets/music/%s.ogg" % name) as AudioStreamOggVorbis
+	if s == null:
+		return
+	s.loop = false
+	var p := _tracks[0] if _tracks[0] != _track_current else _tracks[1]
+	p.stream = s
+	p.volume_db = -60.0
+	p.play()
+	_track_current = p
+	_track_gain = 0.0
+
+
+func _update_music(delta: float, silence: float) -> void:
+	if _music_context == "":
+		return
+	if _track_current == null or not _track_current.playing:
+		if _gap_timer < 0.0 and _track_current != null:
+			var gap: Vector2 = MUSIC_GAP.get(_music_context, Vector2(60, 90))
+			_gap_timer = randf_range(gap.x, gap.y)
+			_track_current = null
+		if _gap_timer >= 0.0:
+			_gap_timer -= delta
+			if _gap_timer < 0.0:
+				_start_next_track()
+		return
+	# Fade in over a few seconds; duck under dialogue and scripted silences.
+	_track_gain = minf(1.0, _track_gain + delta / 4.0)
+	var want := 0.45 if DialogueSystem.is_active() else 1.0
+	_duck = move_toward(_duck, want * silence, delta * 0.6)
+	_track_current.volume_db = TRACK_DB + linear_to_db(maxf(0.0001, _track_gain * _duck))
+
+
 ## A carefully placed moment of near-silence.
 func silence(seconds: float) -> void:
 	_silence_timer = seconds
@@ -164,6 +269,8 @@ func stop_all_ambient() -> void:
 	_target_wind = 0.0
 	_target_music = 0.0
 	_target_hum = 0.0
+	_target_crickets = 0.0
+	_target_rain = 0.0
 	_radio_active = false
 
 

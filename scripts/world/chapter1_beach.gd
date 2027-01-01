@@ -183,7 +183,7 @@ func _build_dock() -> void:
 	var length := start.distance_to(end)
 	var pitch := rad_to_deg(atan2(end.y - start.y, end.z - start.z))
 	var wood := Color(0.27, 0.22, 0.17)
-	Props.box(dock, Vector3(2.4, 0.15, length), mid + Vector3(0, 0.05, 0), wood, Vector3(-pitch, 0, 0))
+	Props.box(dock, Vector3(2.4, 0.15, length), mid + Vector3(0, 0.05, 0), wood, Vector3(-pitch, 0, 0)).set_meta("surface", "wood")
 	var z := start.z + 3.0
 	while z < end.z:
 		var y := lerpf(start.y, end.y, (z - start.z) / (end.z - start.z))

@@ -65,6 +65,7 @@ static func ramp(parent: Node3D, a: Vector3, b: Vector3, width: float, color: Co
 	var body := box(parent, Vector3(width, thickness, length + 0.3), Vector3.ZERO, color)
 	body.global_position = mid - Vector3(0, thickness * 0.5, 0)
 	body.global_rotation = Vector3(-pitch, yaw, 0)
+	body.set_meta("surface", "wood")
 	return body
 
 

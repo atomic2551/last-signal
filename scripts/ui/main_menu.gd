@@ -5,6 +5,7 @@ extends Control
 const BG_SHADER := """
 shader_type canvas_item;
 uniform float time_scale = 1.0;
+uniform float alpha = 1.0;
 float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 void fragment() {
 	vec2 uv = UV;
@@ -17,7 +18,7 @@ void fragment() {
 	col += vec3(0.25, 0.6, 0.35) * line * 0.6;
 	float scan = sin(uv.y * 900.0) * 0.015;
 	float vignette = smoothstep(1.2, 0.3, length(uv - 0.5) * 1.6);
-	COLOR = vec4((col + scan) * vignette, 1.0);
+	COLOR = vec4((col + scan) * vignette, mix(alpha, 1.0, 1.0 - vignette));
 }
 """
 
@@ -38,6 +39,9 @@ var _slots: SaveSlotsPanel
 var _settings: SettingsPanel
 var _credits: VBoxContainer
 var _continue_btn: Button
+var _bg: ColorRect
+var _bg_camera: Camera3D
+var _bg_angle := 0.6
 
 
 func _ready() -> void:
@@ -46,7 +50,8 @@ func _ready() -> void:
 	get_tree().paused = false
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	AudioManager.stop_all_ambient()
-	AudioManager.set_music(0.5)
+	AudioManager.set_music(0.25)
+	AudioManager.music_context("menu", 1.0)
 	AudioManager.set_ambient(0.0, 0.25)
 
 	var bg := ColorRect.new()
@@ -57,6 +62,8 @@ func _ready() -> void:
 	mat.shader = shader
 	bg.material = mat
 	add_child(bg)
+	_bg = bg
+	_build_background.call_deferred()
 
 	var margin := MarginContainer.new()
 	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -163,6 +170,100 @@ func _language_picker() -> void:
 	(v.get_child(2 if SettingsManager.language_index() == 1 else 1) as Button).grab_focus.call_deferred()
 
 
+## Slow flight around the island in the fog, behind the menu.
+func _build_background() -> void:
+	await get_tree().process_frame
+	var svc := SubViewportContainer.new()
+	svc.stretch = true
+	svc.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	svc.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	svc.modulate.a = 0.0
+	add_child(svc)
+	move_child(svc, 0)
+	var vp := SubViewport.new()
+	vp.own_world_3d = true
+	vp.msaa_3d = Viewport.MSAA_2X
+	svc.add_child(vp)
+	var root := Node3D.new()
+	vp.add_child(root)
+	var env := Environment.new()
+	var sky_mat := ProceduralSkyMaterial.new()
+	sky_mat.sky_top_color = Color(0.03, 0.045, 0.06)
+	sky_mat.sky_horizon_color = Color(0.12, 0.15, 0.17)
+	sky_mat.ground_horizon_color = Color(0.12, 0.15, 0.17)
+	var sky := Sky.new()
+	sky.sky_material = sky_mat
+	env.background_mode = Environment.BG_SKY
+	env.sky = sky
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color(0.35, 0.42, 0.5)
+	env.ambient_light_energy = 0.5
+	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	env.tonemap_exposure = 1.3
+	env.fog_enabled = true
+	env.fog_light_color = Color(0.17, 0.2, 0.23)
+	env.fog_density = 0.0045
+	env.fog_height = 3.0
+	env.fog_height_density = 0.05
+	env.glow_enabled = true
+	var we := WorldEnvironment.new()
+	we.environment = env
+	root.add_child(we)
+	var moon := DirectionalLight3D.new()
+	moon.light_color = Color(0.62, 0.72, 0.9)
+	moon.light_energy = 0.45
+	moon.rotation_degrees = Vector3(-30, 150, 0)
+	root.add_child(moon)
+	var terrain := IslandTerrain.new()
+	root.add_child(terrain)
+	terrain.build()
+	var veg := IslandVegetation.new()
+	root.add_child(veg)
+	veg.build(terrain)
+	var plane := PlaneMesh.new()
+	plane.size = Vector2(900, 900)
+	plane.subdivide_width = 80
+	plane.subdivide_depth = 80
+	var ocean_mat := ShaderMaterial.new()
+	ocean_mat.shader = preload("res://shaders/ocean.gdshader")
+	var ocean := MeshInstance3D.new()
+	ocean.mesh = plane
+	ocean.material_override = ocean_mat
+	root.add_child(ocean)
+	ocean.position.y = -0.1
+	# The tower's warning light, blinking over the hill.
+	var beacon := OmniLight3D.new()
+	beacon.light_color = Color(1.0, 0.12, 0.05)
+	beacon.light_energy = 8.0
+	beacon.omni_range = 40.0
+	root.add_child(beacon)
+	beacon.position = Vector3(55, terrain.height_at(55, -85) + 34.0, -85)
+	LightFlicker.attach(beacon, "blink", 1.8)
+	_bg_camera = Camera3D.new()
+	_bg_camera.fov = 55.0
+	_bg_camera.far = 900.0
+	root.add_child(_bg_camera)
+	_bg_camera.current = true
+	_update_bg_camera(0.0)
+	var tw := create_tween()
+	tw.tween_property(svc, "modulate:a", 1.0, 3.0)
+	var mat := _bg.material as ShaderMaterial
+	tw.parallel().tween_method(func(a: float) -> void: mat.set_shader_parameter("alpha", a), 1.0, 0.4, 3.0)
+
+
+func _update_bg_camera(delta: float) -> void:
+	if _bg_camera == null:
+		return
+	_bg_angle += delta * 0.025
+	var pos := Vector3(sin(_bg_angle) * 215.0, 30.0 + sin(_bg_angle * 2.0) * 6.0, cos(_bg_angle) * 215.0)
+	_bg_camera.position = pos
+	_bg_camera.look_at(Vector3(0, 8, 0), Vector3.UP)
+
+
+func _process(delta: float) -> void:
+	_update_bg_camera(delta)
+
+
 func _show(page: Control) -> void:
 	for p: Control in [_main, _slots, _settings, _credits]:
 		p.visible = p == page
@@ -176,6 +277,7 @@ func _on_continue() -> void:
 
 func _on_new_game() -> void:
 	AudioManager.set_music(0.0)
+	AudioManager.music_context("")
 	GameState.new_game()
 
 

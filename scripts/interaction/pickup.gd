@@ -30,6 +30,7 @@ func _on_interact(player: Node) -> void:
 		label += " ×%d" % count
 	if ItemDB.is_readable(item_id):
 		AudioManager.play_sfx("paper")
+		AudioManager.play_sfx("discover", -8.0)
 		get_tree().call_group("document_reader", "open_item", item_id)
 	else:
 		AudioManager.play_sfx("pickup", -4.0)

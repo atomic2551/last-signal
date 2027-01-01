@@ -129,7 +129,7 @@ func _build_cabin() -> void:
 	cabin_root.position = Vector3(CABIN.x, floor_y, CABIN.z)
 	# Floor slab sits on a stone foundation that reaches into the slope.
 	Props.box(cabin_root, Vector3(w + 0.4, 1.6, d + 0.4), Vector3(0, -0.8, 0), Color(0.28, 0.28, 0.27))
-	Props.box(cabin_root, Vector3(w, 0.1, d), Vector3(0, 0.05, 0), WOOD_DARK)
+	Props.box(cabin_root, Vector3(w, 0.1, d), Vector3(0, 0.05, 0), WOOD_DARK).set_meta("surface", "wood")
 	# Walls (door gap in the south wall, facing +z), with a window gap on the east.
 	Props.box(cabin_root, Vector3(w, h, 0.2), Vector3(0, h * 0.5, -d * 0.5), WOOD)
 	Props.box(cabin_root, Vector3(0.2, h, d), Vector3(-w * 0.5, h * 0.5, 0), WOOD)
