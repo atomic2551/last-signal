@@ -144,7 +144,7 @@ const ITEMS := {
 		"type": "document",
 		"hidden": true,
 		"desc": "A personnel file in the staff quarters.",
-		"text": "KESTREL STATION — PERSONNEL\n\nNAME: Dr. Adrian Rowan\nROLE: Lead architect, Project ECHO\nSTATUS: Evacuated (LETHE)\n\nNote: Do not allow the subject to return to Kestrel under any circumstances. If he hears ECHO's voice again, he may recognize it.\n\nOr it may recognize him.",
+		"text": "KESTREL STATION — PERSONNEL\n\nNAME: Dr. Adrian Rowan\nROLE: Lead architect, Project ECHO\nSTATUS: Evacuated (LETHE)\nDEPENDENTS: Mira Rowan, age 9 — lived on station, evacuated with the subject.\n\nNote: Do not allow the subject to return to Kestrel under any circumstances. If he hears ECHO's voice again, he may recognize it.\n\nOr it may recognize him.",
 	},
 	"rec_secret_108": {
 		"name": "Recording: 108.0 MHz",

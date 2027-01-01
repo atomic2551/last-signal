@@ -3,7 +3,7 @@ Run:  python tools_src/audio/make_sfx.py   ->  assets/sfx/*.ogg
 """
 import os
 import numpy as np
-from compose_music import SR, piano, reverb, lowpass_fft, write_ogg
+from compose_music import SR, piano, reverb, lowpass_fft, write_ogg, THEME, midi_hz
 
 OUT = os.path.join(os.path.dirname(__file__), "..", "..", "assets", "sfx")
 rng = np.random.default_rng(2037)
@@ -116,6 +116,45 @@ def discover():
     save("discover", buf, 0.5, rev=(4.0, 0.5), peak=0.55)
 
 
+def echo_hum():
+    """ECHO humming the first two phrases of the main theme, an octave down:
+    a soft breathy voice with vibrato and little glides between notes."""
+    beat = 60.0 / 72
+    notes = [n for phrase in THEME[:2] for n in phrase] + [(74, 3)]
+    total = sum(b for _, b in notes) * beat + 1.5
+    n = int(SR * total)
+    t = np.arange(n) / SR
+    f = np.zeros(n)
+    amp = np.zeros(n)
+    pos = 0
+    prev = None
+    for midi, beats in notes:
+        length = int(SR * beats * beat)
+        target = midi_hz(midi - 12)
+        seg = np.full(length, target)
+        if prev is not None:
+            glide = min(length, int(SR * 0.07))
+            seg[:glide] = np.linspace(prev, target, glide)
+        f[pos:pos + length] = seg
+        env = np.ones(length)
+        a = int(SR * 0.08)
+        env[:a] = np.linspace(0.3, 1, a)
+        env[-int(SR * 0.12):] *= np.linspace(1, 0.55, int(SR * 0.12))
+        amp[pos:pos + length] = env
+        pos += length
+        prev = target
+    f[pos:] = prev
+    amp[pos:] = np.linspace(amp[pos - 1], 0, n - pos)
+    vib = 1 + 0.006 * np.sin(2 * np.pi * 5.2 * t) * np.clip(t / 0.5, 0, 1)
+    phase = 2 * np.pi * np.cumsum(f * vib) / SR
+    # "Mmm" vowel: strong fundamental, weak upper harmonics.
+    voice = np.sin(phase) + 0.35 * np.sin(2 * phase) + 0.12 * np.sin(3 * phase) + 0.05 * np.sin(4 * phase)
+    breath = lowpass_fft(rng.standard_normal((n, 1)), 1400)[:, 0] * 0.08
+    x = (voice + breath) * amp
+    x = lowpass_fft(x[:, None], 2200)[:, 0]
+    save("echo_hum", x, 0.3, rev=(2.5, 0.35), peak=0.7)
+
+
 # --- Loops ----------------------------------------------------------------------------------
 
 def crickets():
@@ -178,6 +217,7 @@ if __name__ == "__main__":
         creak(i)
     heartbeat()
     discover()
+    echo_hum()
     rain()
     # Footsteps are recorded CC0 samples now (assets/sfx/CREDITS.md); step() is kept
     # as a fallback generator.

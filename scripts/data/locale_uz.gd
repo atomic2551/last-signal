@@ -186,6 +186,8 @@ const UI := {
 	"You remember teaching it to say goodnight.": "Unga «xayrli tun» deyishni o‘rgatganingizni eslaysiz.",
 	"You remember choosing to forget. And the kill code ECHO never knew.": "Unutishni o‘zingiz tanlaganingizni eslaysiz. Va ECHO hech qachon bilmagan o‘chirish kodini.",
 	"You enter it. Gently. ECHO is archived, not destroyed.": "Uni ohista kiritasiz. ECHO yo‘q qilinmaydi — arxivlanadi.",
+	"You remember a drawing taped above a bunk. A tower, a house, a man at work.": "Karavot ustiga yopishtirilgan rasm yodingizga tushadi. Minora, uy, ishdagi odam.",
+	"Mira. Your daughter. She was on the boat with you. You forgot the island. You forgot her drawings of it.": "Mira. Qizingiz. U siz bilan birga qayiqda edi. Siz orolni unutdingiz. Qizingizning u haqidagi rasmlarini ham.",
 	"But you remember one more thing.": "Lekin yana bir narsa yodingizga tushadi.",
 	"ECHO never sent the first signal.": "Birinchi signalni ECHO yubormagan edi.",
 	"\"If I didn't call you... who did?\"": "«Agar seni men chaqirmagan bo‘lsam... unda kim chaqirdi?»",

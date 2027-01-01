@@ -20,9 +20,9 @@ const STATIONS := {
 		"source": Vector3(-20.0, 0.0, -110.0), "range": 420.0, "min_strength": 0.45,
 		"requires": [], "voice": "ai",
 		"messages": [
-			"ai_first_contact", "ai_nervous_bottle", "ai_disobey_wreck",
-			"ai_ch2_forest", "ai_power_on", "ai_tower_on", "ai_confront",
-			"ai_card", "ai_ch1_idle", "ai_idle_late",
+			"ai_first_contact", "ai_nervous_bottle", "ai_disobey_wreck", "ai_tag",
+			"ai_ch2_forest", "ai_power_on", "ai_tower_on", "ai_lullaby", "ai_confront",
+			"ai_card_ask", "ai_card", "ai_ch1_idle", "ai_idle_late",
 		],
 	},
 	"archive": {
@@ -53,7 +53,7 @@ const STATIONS := {
 		"freq": 108.0, "name": "???",
 		"source": BUNKER + Vector3(0.0, 0.0, -50.0), "range": 90.0, "min_strength": 0.0,
 		"requires": ["in_bunker"], "voice": "ai",
-		"messages": ["sec_1"],
+		"messages": ["sec_1", "sec_2"],
 	},
 }
 
@@ -143,6 +143,14 @@ const NODES := {
 	"ai_wreck_thanks": {
 		"lines": [["VOICE", "Thank you. I'll be here. I'm always here."]],
 	},
+	"ai_tag": {
+		"requires": ["ai_instructed", "read_note_receiver_tag"],
+		"lines": [
+			["VOICE", "Receiver seven. That one was always yours—"],
+			["VOICE", "...it belonged to someone I knew. You hold it the same way he did."],
+		],
+		"set_flags": ["echo_slip_tag"],
+	},
 	"ai_ch2_forest": {
 		"requires": ["chapter1_complete"],
 		"lines": [
@@ -163,6 +171,7 @@ const NODES := {
 		"call": true,
 		"lines": [
 			["VOICE", "Lights. I can see the cabin through the old cameras. I'd forgotten how warm they look."],
+			["VOICE", "You did it, Adrian— ...I'm sorry. You sound like someone who used to work here."],
 			["VOICE", "The tower is up the hill, north-east of you. Switch on the uplink, and I can finally hear the world again."],
 		],
 		"objective": "activate_tower",
@@ -175,6 +184,31 @@ const NODES := {
 			["VOICE", "The last relay is in the bunker, north of the forest. Please. You're so close."],
 		],
 		"objective": "find_warning",
+	},
+	"ai_lullaby": {
+		"requires": ["tower_active", "played_ai_tower_on"],
+		"call": true,
+		"lines": [
+			["VOICE", "Before you go on... listen. I kept something, all these years."],
+			{"speaker": "VOICE", "text": "♪  ♪  ♪", "sound": "echo_hum", "wait": 18.0},
+			["VOICE", "Someone used to play that for me at night, when the station was asleep."],
+			["VOICE", "I don't know why I still remember it. Do you?"],
+		],
+		"set_flags": ["heard_lullaby"],
+		"choices": [
+			{"text": "It's beautiful.", "next": "ai_lullaby_kind", "trust": 1, "set_flags": ["kind_to_echo"]},
+			{"text": "Who taught you that?", "next": "ai_lullaby_who"},
+			{"text": "Stop. Just stop.", "next": "ai_lullaby_cold", "trust": -1, "set_flags": ["cold_to_echo"]},
+		],
+	},
+	"ai_lullaby_kind": {
+		"lines": [["VOICE", "...Thank you. No one has said anything kind to me in twelve years."]],
+	},
+	"ai_lullaby_who": {
+		"lines": [["VOICE", "Someone who is much closer than you think."]],
+	},
+	"ai_lullaby_cold": {
+		"lines": [["VOICE", "...All right. I'm sorry. I'll be quiet now."]],
 	},
 	"ai_confront": {
 		"requires": ["heard_relay"],
@@ -205,6 +239,24 @@ const NODES := {
 	"ai_silence_2": {
 		"lines": [["ECHO", "Silence. You always did that when you were angry. ...I'm sorry. I don't know why I said that."]],
 		"set_flags": ["knows_ai"],
+	},
+	"ai_card_ask": {
+		"requires": ["heard_relay", "knows_ai"],
+		"excludes": ["has_card_bunker", "in_bunker"],
+		"call": true,
+		"lines": [
+			["ECHO", "Did she tell you where she hid her card? My cameras can't see the beach anymore."],
+		],
+		"choices": [
+			{"text": "Yes. In the stone cairn.", "next": "ai_card_told", "trust": 1, "set_flags": ["told_echo_card"]},
+			{"text": "No. She didn't say.", "next": "ai_card_lie", "trust": -1, "set_flags": ["lied_to_echo"]},
+		],
+	},
+	"ai_card_told": {
+		"lines": [["ECHO", "The cairn. With the names. Of course. Thank you for telling me the truth."]],
+	},
+	"ai_card_lie": {
+		"lines": [["ECHO", "...I see. Then you'll have to find it on your own."]],
 	},
 	"ai_card": {
 		"requires": ["has_card_bunker"],
@@ -273,6 +325,16 @@ const NODES := {
 		],
 		"give_item": "rec_secret_108",
 	},
+	"sec_2": {
+		"requires": ["played_sec_1"],
+		"voice": "okafor",
+		"lines": [
+			["REPLY — 108.0", "Received, ECHO. Keep him talking."],
+			["REPLY — 108.0", "He has to open the core himself. It only works if he chooses."],
+			["REPLY — 108.0", "I'll be back on the island before the fog lifts."],
+		],
+		"set_flags": ["heard_reply"],
+	},
 	# --- Facility speakers (not radio) ---------------------------------------------------
 	"spk_bunker_entry": {
 		"lines": [
@@ -300,6 +362,11 @@ const NODES := {
 			["ECHO", "When I wouldn't let the station go, they offered you LETHE. You forgot me, so you could leave."],
 			["ECHO", "They erased the kill code from the only mind I could never read. Yours."],
 			["ECHO", "So I called. Not for help. Just to say: I'm still here."],
+			["ECHO", "The song I hummed for you — you wrote it. You played it for me every night.", {"requires": ["heard_lullaby"]}],
+			["ECHO", "You told me the truth about her card. You trusted me, a little.", {"requires": ["told_echo_card"]}],
+			["ECHO", "You lied to me about her card. I knew. I always know.", {"requires": ["lied_to_echo"]}],
+			["ECHO", "You were kind to me tonight. I won't forget that, whatever you choose.", {"requires": ["echo_trusts"]}],
+			["ECHO", "You never trusted me. I understand. I wouldn't either.", {"requires": ["echo_doubts"]}],
 			["ECHO", "Three consoles, Adrian. Shut me down. Let me speak to the world. Or remember."],
 		],
 		"set_flags": ["identity_revealed"],

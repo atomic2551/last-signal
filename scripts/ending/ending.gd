@@ -372,6 +372,8 @@ func _cinematic_truth() -> void:
 	await card("", "You remember teaching it to say goodnight.", 3.0)
 	await card("", "You remember choosing to forget. And the kill code ECHO never knew.", 3.5)
 	await card("", "You enter it. Gently. ECHO is archived, not destroyed.", 3.5)
+	await card("", "You remember a drawing taped above a bunk. A tower, a house, a man at work.", 3.5)
+	await card("", "Mira. Your daughter. She was on the boat with you. You forgot the island. You forgot her drawings of it.", 4.5)
 	await card("", "But you remember one more thing.", 3.0)
 	await card("", "ECHO never sent the first signal.", 4.0)
 	AudioManager.speak("If I didn't call you... who did?", "ai")
@@ -456,7 +458,7 @@ func _teaser() -> void:
 	root.add_child(sub)
 	var line := "The first phase is complete. " + second
 	sub.text = tr("UNKNOWN VOICE") + "\n" + tr(line)
-	AudioManager.speak(line, "unknown")
+	AudioManager.speak(line, "okafor")
 	await wait(6.5)
 	sub.text = ""
 	AudioManager.set_radio_clarity(0.3)

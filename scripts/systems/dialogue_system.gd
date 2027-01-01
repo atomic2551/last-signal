@@ -86,21 +86,41 @@ func _enter_node(id: String) -> void:
 	_next_line()
 
 
+## A line is [speaker, text] or [speaker, text, {"requires": [...], "excludes": [...]}];
+## lines whose conditions fail are skipped. A Dictionary line
+## {"speaker", "text", "sound", "wait"} plays a sound through the radio instead of a voice.
 func _next_line() -> void:
 	_line_index += 1
 	var lines: Array = _node.get("lines", [])
+	while _line_index < lines.size() and not _line_allowed(lines[_line_index]):
+		_line_index += 1
 	if _line_index < lines.size():
-		var line: Array = lines[_line_index]
+		var entry: Variant = lines[_line_index]
+		if entry is Dictionary:
+			var d: Dictionary = entry
+			AudioManager.play_radio_sound(str(d.get("sound", "")))
+			_timer = float(d.get("wait", 5.0))
+			_grace = 0.0
+			line_shown.emit(str(d.get("speaker", "")), str(d.get("text", "")), _timer)
+			return
+		var line: Array = entry
 		var speaker: String = str(line[0])
 		var text: String = str(line[1])
 		_grace = TTS_GRACE
-		AudioManager.speak(text, voice)
+		AudioManager.speak(text, str(_node.get("voice", voice)))
 		# With a voice, the line ends when speech ends (plus a breath); otherwise reading time.
 		var reading := 1.6 + text.length() * 0.06
 		_timer = 0.9 if AudioManager.is_voice_speaking() else reading
 		line_shown.emit(speaker, text, reading)
 		return
 	_end_of_node()
+
+
+func _line_allowed(entry: Variant) -> bool:
+	if entry is Array and (entry as Array).size() > 2 and entry[2] is Dictionary:
+		var c: Dictionary = entry[2]
+		return GameState.check_conditions(c.get("requires", []), c.get("excludes", []))
+	return true
 
 
 func _end_of_node() -> void:

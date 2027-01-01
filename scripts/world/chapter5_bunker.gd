@@ -344,7 +344,7 @@ func _build_quarters() -> void:
 	for i in 4:
 		Props.box(interior, Vector3(0.6, 1.9, 0.5), Vector3(-5.0 + i * 0.65, 0.95, -33.5), Color(0.35, 0.4, 0.42))
 	item(interior, "doc_personnel_rowan", "personnel_rowan", Vector3(-3.05, 1.4, -33.2), Vector3(0.25, 0.32, 0.03), Color(0.7, 0.62, 0.45), "Open locker: ROWAN")
-	look("Examine bunk", "A child's drawing taped above a bunk: a tower, a house, and a stick figure labeled 'DAD AT WORK'. The name has been torn off.", Vector3(-10.5, 1.0, -27.2), Vector3(2.0, 1.6, 0.9))
+	look("Examine bunk", "A child's drawing taped above a bunk: a tower, a house, and a stick figure labeled 'DAD AT WORK'. On the back, in crayon: 'MIRA, AGE 9'.", Vector3(-10.5, 1.0, -27.2), Vector3(2.0, 1.6, 0.9))
 
 
 func _build_security() -> void:
@@ -453,6 +453,7 @@ func _build_core() -> void:
 		DialogueSystem.clear_queue()
 		if DialogueSystem.is_active():
 			DialogueSystem.stop()
+		GameState.set_flag("echo_trusts" if GameState.ai_trust >= 1 else "echo_doubts")
 		DialogueSystem.start("core_reveal", "ai")
 
 

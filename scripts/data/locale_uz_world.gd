@@ -90,7 +90,7 @@ const TEXT := {
 	"Read memo": "Eslatmani o‘qish",
 	"Open locker: ROWAN": "Shkafni ochish: ROWAN",
 	"Examine bunk": "Karavotni ko‘rish",
-	"A child's drawing taped above a bunk: a tower, a house, and a stick figure labeled 'DAD AT WORK'. The name has been torn off.": "Karavot ustiga yopishtirilgan bolalar rasmi: minora, uy va «DADAM ISHDA» deb yozilgan odamcha. Ism yirtib olingan.",
+	"A child's drawing taped above a bunk: a tower, a house, and a stick figure labeled 'DAD AT WORK'. On the back, in crayon: 'MIRA, AGE 9'.": "Karavot ustiga yopishtirilgan bolalar rasmi: minora, uy va «DADAM ISHDA» deb yozilgan odamcha. Orqasida rangli qalamda: «MIRA, 9 YOSH».",
 	"Watch camera monitors": "Kamera monitorlarini kuzatish",
 	"CAM 4 — CORE: a pillar of light behind a blast door. For a second, every monitor shows the same thing: you, standing here, from behind.": "4-KAMERA — YADRO: himoya eshigi ortida nur ustuni. Bir lahzaga barcha monitorlar bir xil narsani ko‘rsatadi: sizni, shu yerda turganingizni, orqadan.",
 	"CORE": "YADRO",

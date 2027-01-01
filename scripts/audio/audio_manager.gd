@@ -33,6 +33,7 @@ var _track_index := 0
 var _gap_timer := -1.0
 var _duck := 1.0
 var _track_gain := 0.0
+var _radio_sound: AudioStreamPlayer
 
 var _target_waves := 0.0
 var _target_wind := 0.0
@@ -54,6 +55,9 @@ func _ready() -> void:
 	_static = _make_loop("static", "Radio")
 	_hum = _make_loop("hum", "Ambient")
 	_rain = _make_loop("rain", "Ambient")
+	_radio_sound = AudioStreamPlayer.new()
+	_radio_sound.bus = "Radio"
+	add_child(_radio_sound)
 	for i in 2:
 		var tp := AudioStreamPlayer.new()
 		tp.bus = "Music"
@@ -182,6 +186,20 @@ func attach_loop(parent: Node3D, sound: String, volume_db: float = 0.0, unit_siz
 
 func set_music(level: float) -> void:
 	_target_music = clampf(level, 0.0, 1.0)
+
+
+## A sound heard through the radio speaker (ECHO humming, recordings).
+func play_radio_sound(sound: String) -> void:
+	var s := stream(sound)
+	if s == null:
+		return
+	_radio_sound.stream = s
+	_radio_sound.volume_db = 2.0
+	_radio_sound.play()
+
+
+func stop_radio_sound() -> void:
+	_radio_sound.stop()
 
 
 func set_weather(rain: float) -> void:
@@ -392,6 +410,8 @@ func speak(text: String, voice_profile: String) -> void:
 
 
 func stop_voice() -> void:
+	if _radio_sound:
+		_radio_sound.stop()
 	if _tts_voice != "" and DisplayServer.get_name() != "headless":
 		_speaking_id = -1
 		DisplayServer.tts_stop()
