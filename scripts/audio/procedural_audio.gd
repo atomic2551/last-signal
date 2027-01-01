@@ -2,7 +2,7 @@ class_name ProceduralAudio
 ## Generates every sound in the game from code, so no audio assets are required.
 ## Results are cached in user:// to keep later startups fast.
 
-const CACHE_DIR := "user://audio_cache_v3"
+const CACHE_DIR := "user://audio_cache_v4"
 const AMBIENT_RATE := 11025
 const SFX_RATE := 22050
 
@@ -159,7 +159,7 @@ static func _wind_loop() -> AudioStreamWAV:
 	var b := 0.0
 	for i in total:
 		var t := float(i) / rate
-		var gust := 0.5 + 0.3 * sin(TAU * t / 12.0) + 0.2 * sin(TAU * t / 4.0 + 1.3)
+		var gust := 0.6 + 0.4 * sin(TAU * t / 12.0)
 		var k := 0.015 + 0.06 * gust
 		a += (rng.randf_range(-1.0, 1.0) - a) * k
 		b += (a - b) * k
@@ -338,16 +338,16 @@ static func _generator_loop() -> AudioStreamWAV:
 
 
 static func _core_loop() -> AudioStreamWAV:
-	# Deep, slow pulse with a high shimmer: the AI core breathing.
+	# Deep, slow pulse: the AI core breathing. (A 1320 Hz "shimmer" used to whistle
+	# every 4 s in the troughs, right over the finale music: removed.)
 	var rate := AMBIENT_RATE
 	var n := rate * 8
 	var s := PackedFloat32Array()
 	s.resize(n)
 	for i in n:
 		var t := float(i) / rate
-		var breath := 0.5 + 0.5 * sin(TAU * 0.25 * t)
-		s[i] = sin(TAU * 41.25 * t) * 0.6 * breath + sin(TAU * 82.5 * t) * 0.2 \
-			+ sin(TAU * 1320.0 * t) * 0.03 * (1.0 - breath)
+		var breath := 0.7 + 0.3 * sin(TAU * 0.125 * t)
+		s[i] = sin(TAU * 41.25 * t) * 0.6 * breath + sin(TAU * 82.5 * t) * 0.15 * breath
 	return _to_wav(_normalize(s, 0.7), rate, true)
 
 

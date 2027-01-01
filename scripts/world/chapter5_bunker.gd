@@ -433,7 +433,7 @@ func _build_core() -> void:
 	_core_light.shadow_enabled = true
 	interior.add_child(_core_light)
 	_core_light.position = core_pos + Vector3(0, 3.5, 0)
-	var core_sound := AudioManager.attach_loop(interior, "core", -2.0, 8.0)
+	var core_sound := AudioManager.attach_loop(interior, "core", -9.0, 8.0)
 	core_sound.position = core_pos + Vector3(0, 2.0, 0)
 	# Cables on the floor.
 	for i in 8:

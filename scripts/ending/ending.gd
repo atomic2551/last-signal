@@ -269,7 +269,7 @@ func _cinematic_escape() -> void:
 	var tw := create_tween()
 	tw.tween_property(cutter, "position", Vector3(18.0, 0.0, 200.0), 40.0).set_ease(Tween.EASE_OUT)
 
-	AudioManager.set_ambient(0.8, 0.3)
+	AudioManager.set_ambient(0.3, 0.1)
 	move_camera(Vector3(-40, 5, 240), Vector3(10, 3, 175), Vector3(0, 8, 120), Vector3(15, 1, 200), 40.0)
 	await fade_black(0.0, 3.0)
 	AudioManager.speak("Goodbye, Adrian. Thank you for coming back.", "ai")
@@ -294,7 +294,7 @@ func _cinematic_transmission() -> void:
 	power.build(terrain)
 	var top := Vector3(Chapter3Power.TOWER.x, terrain.height_at(Chapter3Power.TOWER.x, Chapter3Power.TOWER.z) + 35.0, Chapter3Power.TOWER.z)
 	var center := Vector3(top.x, top.y - 20.0, top.z)
-	AudioManager.set_ambient(0.2, 0.8)
+	AudioManager.set_ambient(0.1, 0.25)
 	move_camera(center + Vector3(-45, -8, 40), center + Vector3(35, 5, 45), top, top + Vector3(0, -5, 0), 42.0)
 	await fade_black(0.0, 3.0)
 	_spawn_waves(top)
