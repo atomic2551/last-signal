@@ -28,6 +28,8 @@ var _rain: AudioStreamPlayer
 var _target_rain := 0.0
 var _tracks: Array[AudioStreamPlayer] = []
 var _track_current: AudioStreamPlayer
+var _track_fading: AudioStreamPlayer
+var _fade_tween: Tween
 var _music_context := ""
 var _track_index := 0
 var _gap_timer := -1.0
@@ -136,7 +138,8 @@ func _process(delta: float) -> void:
 	_fade(_wind, _target_wind * silence, delta)
 	# The drone steps back while a soundtrack piece is playing.
 	var track_playing := _track_current != null and _track_current.playing
-	_fade(_music, _target_music * silence * (0.35 if track_playing else 1.0), delta * 0.3)
+	# The drone is an A-minor chord; under a soundtrack piece (other keys) it must be silent.
+	_fade(_music, 0.0 if track_playing else _target_music * silence, delta * (0.8 if track_playing else 0.3))
 	_fade(_hum, _target_hum * silence, delta)
 	_fade(_rain, _target_rain, delta * 0.3)
 	_update_music(delta, silence)
@@ -234,10 +237,15 @@ func music_context(context: String, first_delay: float = 2.0) -> void:
 	_music_context = context
 	_track_index = 0
 	if _track_current and _track_current.playing:
+		if _fade_tween and _fade_tween.is_valid():
+			_fade_tween.kill()
+			if _track_fading:
+				_track_fading.stop()
 		var old := _track_current
-		var tw := create_tween()
-		tw.tween_property(old, "volume_db", -60.0, 3.0)
-		tw.tween_callback(old.stop)
+		_track_fading = old
+		_fade_tween = create_tween()
+		_fade_tween.tween_property(old, "volume_db", -60.0, 3.0)
+		_fade_tween.tween_callback(old.stop)
 	_track_current = null
 	_gap_timer = first_delay if context != "" else -1.0
 
@@ -252,7 +260,9 @@ func _start_next_track() -> void:
 	if s == null:
 		return
 	s.loop = false
-	var p := _tracks[0] if _tracks[0] != _track_current else _tracks[1]
+	var p := _tracks[0] if _tracks[0] != _track_fading else _tracks[1]
+	if p == _track_fading:
+		p.stop()
 	p.stream = s
 	p.volume_db = -60.0
 	p.play()

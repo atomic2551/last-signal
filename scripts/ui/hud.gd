@@ -103,7 +103,8 @@ func _build() -> void:
 
 	_choices = VBoxContainer.new()
 	_choices.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
-	_choices.offset_top = 120
+	# Above the subtitles and the radio panel, so every answer stays visible.
+	_choices.offset_top = -150
 	_choices.offset_left = -260
 	_choices.offset_right = 260
 	add_child(_choices)

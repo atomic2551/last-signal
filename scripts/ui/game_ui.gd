@@ -167,6 +167,6 @@ func _toggle(panel: ModalPanel) -> void:
 
 func _notification(what: int) -> void:
 	# Pause automatically when the window loses focus.
-	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and _stack.is_empty() and not intro.visible \
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and _stack.is_empty() and not intro.visible and not has_meta("no_autopause") \
 			and get_tree().current_scene and get_tree().current_scene.name == "Island":
 		open_panel(pause_menu)

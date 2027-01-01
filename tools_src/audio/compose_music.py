@@ -142,7 +142,7 @@ THEME = [
 ]
 
 
-def compose(name, seed, bpm, key, progression, scale, sections, wet=0.42, register=72, motif=None):
+def compose(name, seed, bpm, key, progression, scale, sections, wet=0.42, register=72, motif=None, cutoff=6500):
     """progression: list of chords as (root offset, intervals). scale: melody degrees.
     sections: list of (kind, repeats) with kind in intro/theme/lift/sparse/outro."""
     rng = np.random.default_rng(seed)
@@ -180,6 +180,9 @@ def compose(name, seed, bpm, key, progression, scale, sections, wet=0.42, regist
                     phrase = motif[chord_i % len(motif)]
                     pos = 0.0
                     up = 12 if kind == "lift" and chord_i % 2 == 1 else 0
+                    # Keep the raised line below ~C6: higher piano notes sounded shrill and metallic.
+                    if max(n for n, _ in phrase) + up > 84:
+                        up = 0
                     soft = {"intro": 0.35, "outro": 0.4}.get(kind, 0.62)
                     for note, beats in phrase:
                         add(buf, piano(rng, note + up, beat * beats, soft + rng.uniform(0, 0.05)), t + pos * beat + rng.uniform(0, 0.015), 0.15)
@@ -210,7 +213,7 @@ def compose(name, seed, bpm, key, progression, scale, sections, wet=0.42, regist
                     add(buf, piano(rng, chord[-1] + 24, chord_len, 0.3), t + beat * 5, 0.2)
                 t += chord_len
     buf = buf[: int(SR * (t + 6))]
-    finish(buf, rng, name, wet=wet)
+    finish(buf, rng, name, wet=wet, cutoff=cutoff)
 
 
 MAJOR_PENTA = [0, 2, 4, 7, 9]
@@ -225,7 +228,7 @@ if __name__ == "__main__":
             MAJOR_PENTA, [("intro", 1), ("theme", 1), ("sparse", 1), ("theme", 1), ("lift", 1), ("outro", 1)], motif=THEME)
     # "Kestrel (Reprise)" — the theme again, slower and fuller: the finale and the credits.
     compose("kestrel_reprise", 53, 54, 2, KESTREL_CHORDS,
-            MAJOR_PENTA, [("intro", 1), ("theme", 1), ("lift", 2), ("theme", 1), ("outro", 1)], wet=0.5, motif=THEME)
+            MAJOR_PENTA, [("intro", 1), ("theme", 1), ("lift", 2), ("theme", 1), ("outro", 1)], wet=0.5, motif=THEME, cutoff=4800)
     # "Fog" — the island at night: sparse and searching. E minor.
     compose("fog", 23, 56, 4,
             [(0, [0, 3, 7, 10, 14]), (8, [0, 4, 7, 11]), (3, [0, 4, 7, 9]), (10, [0, 4, 7, 14])],
