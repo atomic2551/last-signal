@@ -178,9 +178,7 @@ if __name__ == "__main__":
         creak(i)
     heartbeat()
     discover()
-    crickets()
     rain()
-    for s in ("sand", "grass", "wood", "metal"):
-        for i in range(4):
-            step(s, i)
+    # Footsteps are recorded CC0 samples now (assets/sfx/CREDITS.md); step() is kept
+    # as a fallback generator.
     print(sorted(os.listdir(OUT)))

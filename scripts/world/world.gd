@@ -97,6 +97,8 @@ func _start_new_game() -> void:
 func _restore_save(data: Dictionary) -> void:
 	player.from_dict(data.get("player", {}))
 	set_zone("bunker" if Chapter5Bunker.is_inside(player.global_position) else "outside")
+	if GameState.has_flag("identity_revealed") and zone == "bunker":
+		AudioManager.music_context("finale", 3.0)
 	ui.call("show_loaded", QuestSystem.current_text())
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
@@ -247,7 +249,9 @@ func set_zone(new_zone: String) -> void:
 	env.volumetric_fog_density = 0.012 if inside else 0.03
 	_dust.amount_ratio = 0.5 if inside else 1.0
 	AudioManager.set_hum(0.55 if inside else 0.0)
-	AudioManager.music_context("bunker" if inside else "island", 8.0 if inside else 30.0)
+	# Once the finale theme has started, zone changes (or settings) must not replace it.
+	if AudioManager.music_context_name() != "finale":
+		AudioManager.music_context("bunker" if inside else "island", 8.0 if inside else 30.0)
 	GameState.set_flag("in_bunker", inside)
 
 
@@ -384,7 +388,7 @@ func _update_world_life(delta: float, p: Vector3) -> void:
 	_rain.global_position = p + Vector3(0, 9, 0) + player.velocity * 0.4
 	_fireflies.emitting = in_forest and not rain_now and SettingsManager.data["graphics_quality"] >= 1
 	_fireflies.global_position = p + Vector3(0, 0.8, 0)
-	AudioManager.set_weather(0.55 if rain_now else 0.0, 0.0 if rain_now or not in_forest else 0.35)
+	AudioManager.set_weather(0.55 if rain_now else 0.0)
 	env.fog_density = lerpf(env.fog_density, (0.024 if rain_now else 0.018) if outside else 0.012, delta * 0.2)
 	# Lightning during rain: a double flash, thunder a moment later.
 	if rain_now:
@@ -429,6 +433,8 @@ func _update_world_life(delta: float, p: Vector3) -> void:
 
 ## Story beats get a short piano phrase.
 func _on_story_flag(flag: String, value: Variant) -> void:
+	if flag == "identity_revealed" and value == true:
+		AudioManager.music_context("finale", 4.0)
 	if typeof(value) == TYPE_BOOL and value and flag in ["picked_supply_crate", "power_restored", "tower_active", "bunker_open", "core_door_open", "heard_relay"]:
 		AudioManager.play_sfx("discover", -6.0)
 

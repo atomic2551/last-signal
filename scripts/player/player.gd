@@ -221,7 +221,7 @@ func _update_bob_and_steps(delta: float) -> void:
 		var stride := 1.1 if crouching else (1.9 if hspeed > 4.5 else 1.6)
 		if _step_dist >= stride:
 			_step_dist = 0.0
-			var vol := -14.0 if crouching else (-4.0 if hspeed > 4.5 else -8.0)
+			var vol := -17.0 if crouching else (-7.0 if hspeed > 4.5 else -10.0)
 			AudioManager.play_step(_surface(), vol)
 	else:
 		_bob_t = lerpf(_bob_t, roundf(_bob_t / PI) * PI, delta * 6.0)

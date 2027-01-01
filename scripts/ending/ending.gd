@@ -387,7 +387,8 @@ func _credits() -> void:
 		return
 	_post.set_shader_parameter("distortion", 0.0)
 	AudioManager.stop_all_ambient()
-	AudioManager.set_music(0.5)
+	AudioManager.set_music(0.1)
+	AudioManager.music_context("credits", 0.5)
 	var label := UITheme.label(CREDITS, 20, UITheme.TEXT, UITheme.title_font())
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
@@ -406,6 +407,8 @@ func _teaser() -> void:
 	if _aborted:
 		return
 	AudioManager.set_music(0.0)
+	# The theme fades out: the teaser belongs to the radio and the silence.
+	AudioManager.music_context("")
 	var root := Control.new()
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	ui.add_child(root)

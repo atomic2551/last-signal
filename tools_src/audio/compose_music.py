@@ -131,7 +131,18 @@ def finish(buf, rng, name, wet=0.42, cutoff=6500):
 
 # --- Composition --------------------------------------------------------------------
 
-def compose(name, seed, bpm, key, progression, scale, sections, wet=0.42, register=72):
+# The LAST SIGNAL theme: one phrase per chord of the D major progression
+# (Dmaj9 - Bm7 - Gmaj7 - A6), as (midi note, beats). Heard on the menu, it returns
+# near the end of the game and over the credits.
+THEME = [
+    [(78, 3), (76, 1), (74, 2), (69, 2)],
+    [(71, 3), (73, 1), (74, 2), (78, 2)],
+    [(79, 3), (78, 1), (76, 2), (74, 2)],
+    [(73, 2), (76, 2), (69, 4)],
+]
+
+
+def compose(name, seed, bpm, key, progression, scale, sections, wet=0.42, register=72, motif=None):
     """progression: list of chords as (root offset, intervals). scale: melody degrees.
     sections: list of (kind, repeats) with kind in intro/theme/lift/sparse/outro."""
     rng = np.random.default_rng(seed)
@@ -146,7 +157,7 @@ def compose(name, seed, bpm, key, progression, scale, sections, wet=0.42, regist
     scale_notes = [key + register - 12 + d for d in scale] + [key + register + d for d in scale] + [key + register + 12 + d for d in scale[:3]]
     for kind, repeats in sections:
         for _ in range(repeats):
-            for root, ivals in progression:
+            for chord_i, (root, ivals) in enumerate(progression):
                 base = key + root + 48
                 chord = [base + i for i in ivals]
                 # Pad under everything except the sparse parts.
@@ -164,8 +175,19 @@ def compose(name, seed, bpm, key, progression, scale, sections, wet=0.42, regist
                             add(buf, piano(rng, note, beat * 2.2, 0.26 + rng.uniform(0, 0.06)), t + s * beat + rng.uniform(0, 0.02), -0.1 + 0.05 * s_i)
                 if kind == "intro":
                     add(buf, piano(rng, chord[1] + 12, chord_len * 0.8, 0.22), t + beat * 2, 0.1)
+                # The written theme, when this piece carries it.
+                if motif and kind in ("theme", "lift", "intro", "outro"):
+                    phrase = motif[chord_i % len(motif)]
+                    pos = 0.0
+                    up = 12 if kind == "lift" and chord_i % 2 == 1 else 0
+                    soft = {"intro": 0.35, "outro": 0.4}.get(kind, 0.62)
+                    for note, beats in phrase:
+                        add(buf, piano(rng, note + up, beat * beats, soft + rng.uniform(0, 0.05)), t + pos * beat + rng.uniform(0, 0.015), 0.15)
+                        if kind == "lift":
+                            add(buf, piano(rng, note + up - 12, beat * beats, 0.3), t + pos * beat + 0.012, -0.05)
+                        pos += beats
                 # Melody: long notes that walk near the last one, lots of rests.
-                if kind in ("theme", "lift", "sparse"):
+                elif kind in ("theme", "lift", "sparse"):
                     pos = 0.0
                     while pos < 8:
                         if rng.random() < (0.32 if kind == "sparse" else 0.2):
@@ -198,9 +220,12 @@ AEOLIAN = [0, 2, 3, 5, 7, 8, 10]
 
 if __name__ == "__main__":
     # "Kestrel" — main menu: hopeful, a little lonely. D major.
-    compose("kestrel", 11, 62, 2,
-            [(0, [0, 4, 7, 11, 14]), (9, [0, 3, 7, 10]), (7, [0, 4, 7, 11]), (9, [0, 4, 7, 9])],
-            MAJOR_PENTA, [("intro", 1), ("theme", 2), ("lift", 1), ("theme", 1), ("outro", 1)])
+    KESTREL_CHORDS = [(0, [0, 4, 7, 11, 14]), (9, [0, 3, 7, 10]), (7, [0, 4, 7, 11]), (9, [0, 4, 7, 9])]
+    compose("kestrel", 11, 62, 2, KESTREL_CHORDS,
+            MAJOR_PENTA, [("intro", 1), ("theme", 1), ("sparse", 1), ("theme", 1), ("lift", 1), ("outro", 1)], motif=THEME)
+    # "Kestrel (Reprise)" — the theme again, slower and fuller: the finale and the credits.
+    compose("kestrel_reprise", 53, 54, 2, KESTREL_CHORDS,
+            MAJOR_PENTA, [("intro", 1), ("theme", 1), ("lift", 2), ("theme", 1), ("outro", 1)], wet=0.5, motif=THEME)
     # "Fog" — the island at night: sparse and searching. E minor.
     compose("fog", 23, 56, 4,
             [(0, [0, 3, 7, 10, 14]), (8, [0, 4, 7, 11]), (3, [0, 4, 7, 9]), (10, [0, 4, 7, 14])],

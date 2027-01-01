@@ -227,6 +227,7 @@ func _run() -> void:
 			DialogueSystem.choose(1)
 		return GameState.has_flag("identity_revealed"), 6000)
 	check(GameState.chapter == 6 and GameState.has_flag("identity_revealed"), "core reveal, chapter 6")
+	check(AudioManager.music_context_name() == "finale", "main theme returns for the finale")
 	check(Chapter5Bunker.hidden_found() == Chapter5Bunker.TOTAL_HIDDEN, "all hidden records: %d / %d (%s)" % [Chapter5Bunker.hidden_found(), Chapter5Bunker.TOTAL_HIDDEN, str(GameState.documents_found)])
 	check(SaveManager.save_game("slot3"), "save inside the core")
 	await go_local(Vector3(4.0, 0, -45.5))

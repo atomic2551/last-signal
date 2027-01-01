@@ -8,9 +8,12 @@ const MUSIC := {
 	"island": ["fog", "kestrel"],
 	"bunker": ["beneath"],
 	"ending": ["dawn"],
+	# The main theme returns when ECHO says your name, and again over the credits.
+	"finale": ["kestrel_reprise"],
+	"credits": ["kestrel_reprise"],
 }
 ## Silence between tracks, in seconds: music comes and goes, it never nags.
-const MUSIC_GAP := {"menu": Vector2(6, 10), "island": Vector2(45, 95), "bunker": Vector2(30, 60), "ending": Vector2(999, 999)}
+const MUSIC_GAP := {"menu": Vector2(6, 10), "island": Vector2(45, 95), "bunker": Vector2(30, 60), "ending": Vector2(999, 999), "finale": Vector2(999, 999), "credits": Vector2(999, 999)}
 const TRACK_DB := -6.0
 
 var _streams: Dictionary = {}
@@ -21,9 +24,7 @@ var _waves: AudioStreamPlayer
 var _static: AudioStreamPlayer
 var _hum: AudioStreamPlayer
 var _target_hum := 0.0
-var _crickets: AudioStreamPlayer
 var _rain: AudioStreamPlayer
-var _target_crickets := 0.0
 var _target_rain := 0.0
 var _tracks: Array[AudioStreamPlayer] = []
 var _track_current: AudioStreamPlayer
@@ -52,7 +53,6 @@ func _ready() -> void:
 	_waves = _make_loop("waves", "Ambient")
 	_static = _make_loop("static", "Radio")
 	_hum = _make_loop("hum", "Ambient")
-	_crickets = _make_loop("crickets", "Ambient")
 	_rain = _make_loop("rain", "Ambient")
 	for i in 2:
 		var tp := AudioStreamPlayer.new()
@@ -118,7 +118,7 @@ func stream(sound: String) -> AudioStream:
 		var path := "res://assets/sfx/%s.ogg" % sound
 		if ResourceLoader.exists(path):
 			var ogg := load(path) as AudioStreamOggVorbis
-			ogg.loop = sound in ["crickets", "rain"]
+			ogg.loop = sound == "rain"
 			_streams[sound] = ogg
 		else:
 			_streams[sound] = ProceduralAudio.get_stream(sound)
@@ -134,7 +134,6 @@ func _process(delta: float) -> void:
 	var track_playing := _track_current != null and _track_current.playing
 	_fade(_music, _target_music * silence * (0.35 if track_playing else 1.0), delta * 0.3)
 	_fade(_hum, _target_hum * silence, delta)
-	_fade(_crickets, _target_crickets * silence, delta * 0.5)
 	_fade(_rain, _target_rain, delta * 0.3)
 	_update_music(delta, silence)
 	var static_level := 0.0
@@ -185,16 +184,30 @@ func set_music(level: float) -> void:
 	_target_music = clampf(level, 0.0, 1.0)
 
 
-func set_weather(rain: float, crickets: float) -> void:
+func set_weather(rain: float) -> void:
 	_target_rain = clampf(rain, 0.0, 1.0)
-	_target_crickets = clampf(crickets, 0.0, 1.0)
+
+
+## Recorded footsteps (CC0, see assets/sfx/CREDITS.md): variations per surface.
+const STEP_COUNTS := {"sand": 6, "grass": 5, "wood": 3, "metal": 7}
+var _last_step := {}
 
 
 func play_step(surface: String, volume_db: float) -> void:
-	play_sfx("step_%s_%d" % [surface, randi_range(1, 4)], volume_db, 0.08)
+	var count: int = STEP_COUNTS.get(surface, 1)
+	var pick := randi_range(1, count)
+	# Never the same sample twice in a row, so walking doesn't sound mechanical.
+	if count > 1 and pick == int(_last_step.get(surface, 0)):
+		pick = pick % count + 1
+	_last_step[surface] = pick
+	play_sfx("step_%s_%d" % [surface, pick], volume_db, 0.06)
 
 
 # --- Soundtrack -----------------------------------------------------------------------
+
+func music_context_name() -> String:
+	return _music_context
+
 
 ## Switch soundtrack context ("menu", "island", "bunker", "ending", or "" for none).
 func music_context(context: String, first_delay: float = 2.0) -> void:
@@ -269,7 +282,6 @@ func stop_all_ambient() -> void:
 	_target_wind = 0.0
 	_target_music = 0.0
 	_target_hum = 0.0
-	_target_crickets = 0.0
 	_target_rain = 0.0
 	_radio_active = false
 
