@@ -240,6 +240,7 @@ func _build_background() -> void:
 	beacon.position = Vector3(55, terrain.height_at(55, -85) + 34.0, -85)
 	LightFlicker.attach(beacon, "blink", 1.8)
 	_bg_camera = Camera3D.new()
+	_bg_camera.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF  # moved by hand every frame
 	_bg_camera.fov = 55.0
 	_bg_camera.far = 900.0
 	root.add_child(_bg_camera)
