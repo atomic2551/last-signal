@@ -31,7 +31,7 @@ hid, and descend to the AI core, where you learn who you used to be.
 - State-based dialogue: the AI reacts to what you find and to whether you obey it
 - Five puzzles: generator fuse order, hidden frequency, keypad code, power routing, final choice
 - Three endings with their own cinematics, and an ending-dependent *LAST SIGNAL II* teaser
-- Every model, texture and sound is generated in code; voices use offline OS text-to-speech
+- Every model, texture and sound is generated in code; voices are pre-rendered offline with Kokoro-82M (Apache-2.0, `tools_src/audio/render_voices.py`)
 - Save/load with checkpoints, settings, map, inventory and document reader
 - Original piano soundtrack and designed sound effects, synthesized by scripts in `tools_src/audio`
 - Living night: rain showers with lightning, fireflies, a distant foghorn, smooth camera via physics interpolation
