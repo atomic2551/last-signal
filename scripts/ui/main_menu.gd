@@ -137,6 +137,10 @@ func _ready() -> void:
 	if SettingsManager.first_launch:
 		_language_picker()
 
+	# `LastSignal.exe -- --smoke-test`: jump straight into a new game to check an exported build.
+	if "--smoke-test" in OS.get_cmdline_user_args():
+		_on_new_game.call_deferred()
+		return
 	_continue_btn.disabled = SaveManager.latest_slot() == ""
 	_show(_main)
 	if _continue_btn.disabled:
@@ -173,6 +177,9 @@ func _language_picker() -> void:
 ## Slow flight around the island in the fog, behind the menu.
 func _build_background() -> void:
 	await get_tree().process_frame
+	# The menu may already be gone (New Game pressed right away).
+	if not is_inside_tree():
+		return
 	var svc := SubViewportContainer.new()
 	svc.stretch = true
 	svc.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -253,7 +260,7 @@ func _build_background() -> void:
 
 
 func _update_bg_camera(delta: float) -> void:
-	if _bg_camera == null:
+	if _bg_camera == null or not _bg_camera.is_inside_tree():
 		return
 	_bg_angle += delta * 0.025
 	var pos := Vector3(sin(_bg_angle) * 215.0, 30.0 + sin(_bg_angle * 2.0) * 6.0, cos(_bg_angle) * 215.0)
