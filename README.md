@@ -2,7 +2,7 @@
 
 > *The last signal is not a call for help.*
 
-**⬇ Yuklab olish / Download:** [LastSignal-v0.3-windows.zip](https://github.com/atomic2551/last-signal/releases/latest) — Windows 10/11, o'rnatish shart emas.
+**⬇ Yuklab olish / Download:** [LastSignal-v0.4-windows.zip](https://github.com/atomic2551/last-signal/releases/latest) — Windows 10/11, o'rnatish shart emas.
 
 Birinchi shaxs psixologik sirli survival o'yini. Godot 4 + GDScript. Barcha 3D modellar,
 teksturalar va tovushlar kod orqali protsedural yaratiladi: tashqi asset, pullik API va
