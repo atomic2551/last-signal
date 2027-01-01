@@ -357,6 +357,7 @@ func play_at(sound: String, position: Vector3, volume_db: float = 0.0) -> void:
 # time with `interrupt`, and the speaking state is tracked through utterance callbacks.
 
 var _voices_by_profile: Dictionary = {}
+var _voice_player: AudioStreamPlayer
 var _utterance := 0
 var _speaking_id := -1
 
@@ -408,6 +409,22 @@ func _on_utterance_done(id: int) -> void:
 
 
 func speak(text: String, voice_profile: String) -> void:
+	if DisplayServer.get_name() == "headless" or not SettingsManager.data.get("radio_tts", true):
+		return
+	# Pre-rendered neural voice (tools_src/audio/render_voices.py); OS TTS is only the fallback.
+	var voice_path := "res://assets/voice/%s.ogg" % text.md5_text().left(12)
+	if ResourceLoader.exists(voice_path):
+		if _tts_voice != "":
+			_speaking_id = -1
+			DisplayServer.tts_stop()
+		if _voice_player == null:
+			_voice_player = AudioStreamPlayer.new()
+			_voice_player.name = "VoicePlayer"
+			add_child(_voice_player)
+		_voice_player.stream = load(voice_path)
+		_voice_player.volume_db = linear_to_db(clampf(float(SettingsManager.data["voice_volume"]), 0.05, 1.0))
+		_voice_player.play()
+		return
 	if not _voice_available():
 		return
 	var profile: Dictionary = RadioDB.VOICES.get(voice_profile, RadioDB.VOICES["scientist"])
@@ -422,12 +439,16 @@ func speak(text: String, voice_profile: String) -> void:
 func stop_voice() -> void:
 	if _radio_sound:
 		_radio_sound.stop()
+	if _voice_player:
+		_voice_player.stop()
 	if _tts_voice != "" and DisplayServer.get_name() != "headless":
 		_speaking_id = -1
 		DisplayServer.tts_stop()
 
 
 func is_voice_speaking() -> bool:
+	if _voice_player and _voice_player.playing:
+		return true
 	if _tts_voice == "" or DisplayServer.get_name() == "headless":
 		return false
 	return _speaking_id != -1 or DisplayServer.tts_is_speaking()
